@@ -57,6 +57,28 @@ for p in bpmns:
     for node in nodes:
         if not any(n.get('bpmnElement')==node for n in doc.findall('.//d:BPMNShape',ns)):errors.append(f'{p.name}: nodo sin posición')
 if len(bpmns)!=14:errors.append('Faltan procesos BPMN')
+# Cobertura documental de la rúbrica: evita omitir criterios/evidencias/tareas.
+academic = [
+    ('EV', a/'06-calidad-y-validacion/24-matriz-criterios-evaluacion.md', 16, 2),
+    ('E', a/'06-calidad-y-validacion/28-plan-evidencias-sustentacion.md', 16, 2),
+    ('K', root/'docs/tablero-analisis.md', 16, 2),
+    ('AM', a/'03-requisitos/25-ampliaciones-y-aceptacion.md', 10, 2),
+    ('RNF', a/'03-requisitos/09-requisitos-de-calidad-y-restricciones.md', 25, 3),
+]
+for prefix, path, total, digits in academic:
+    declared = re.findall(rf'^\| ({prefix}-\d{{{digits}}}) \|', path.read_text(), re.M)
+    expected = {f'{prefix}-{i:0{digits}d}' for i in range(1, total+1)}
+    if len(declared) != total or set(declared) != expected:
+        errors.append(f'{prefix}: cobertura incompleta o duplicada')
+    for doc in files:
+        for ref in set(re.findall(rf'\b{prefix}-\d{{{digits}}}\b', doc.read_text())) - expected:
+            errors.append(f'{doc.name}: {ref} sin definición')
+for i in range(1,17):
+    matrix=(a/'06-calidad-y-validacion/24-matriz-criterios-evaluacion.md').read_text()
+    row=next((l for l in matrix.splitlines() if l.startswith(f'| EV-{i:02} |')), '')
+    if f'E-{i:02} / K-{i:02}' not in row: errors.append(f'EV-{i:02}: sin evidencia/tarea')
 if errors:raise SystemExit('\n'.join(errors))
 print(f'OK: {len(files)} MD revisados; {links} enlaces locales; 68 RF, 46 RN, 20 CU, 94 CA; 14 BPMN con referencias y carriles coherentes.')
 print('No valida esquema BPMN XSD ni certifica semántica de negocio o pruebas de aplicación.')
+
+print('OK: 16 EV, 16 evidencias, 16 tareas, 10 AM y 25 RNF definidos y referenciados.')

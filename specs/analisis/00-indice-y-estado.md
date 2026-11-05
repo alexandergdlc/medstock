@@ -103,3 +103,11 @@ La cobertura documental y las referencias cruzadas se revisan en este PR. No exi
 entrevistas, mediciones de carga, base de datos ni despliegue funcional de MedStock
 en este repositorio. La revisión de políticas, perfil de carga y controles sanitarios
 permanece visible en PN. No se autoriza pasar automáticamente a implementación.
+
+## Revisión académica y transición a diseño — 2026-11-05
+
+- [24-matriz-criterios-evaluacion](06-calidad-y-validacion/24-matriz-criterios-evaluacion.md).
+- [25-ampliaciones-y-aceptacion](03-requisitos/25-ampliaciones-y-aceptacion.md).
+- [26-decisiones-y-cierre-de-negocio](08-gestion/26-decisiones-y-cierre-de-negocio.md).
+- [27-transicion-hld-lld](08-gestion/27-transicion-hld-lld.md).
+- [28-plan-evidencias-sustentacion](06-calidad-y-validacion/28-plan-evidencias-sustentacion.md).

@@ -902,3 +902,7 @@ El sistema debe: Preparar propuesta trazable de redistribución, con origen/dest
 **CA-068 — Aceptación principal:** De 100 elegibles con 80 comprometidas, no proponer más de 20 libres. Aceptar la propuesta no cambia saldos; si se bloquea el lote antes de expedir, el traslado no sale.
 
 **Origen y estado:** FU-001; decisión de producto aceptada; parámetros operativos PN-002/PN-004/PN-007 pendientes.
+
+## Verificaciones adicionales de la revisión académica
+
+Las especializaciones AM-01 a AM-10 de [25](25-ampliaciones-y-aceptacion.md) complementan los CA existentes sin renumerarlos. El perfil sintético de [26](../08-gestion/26-decisiones-y-cierre-de-negocio.md) permite diseñar el prototipo; no acredita validación farmacéutica externa.
