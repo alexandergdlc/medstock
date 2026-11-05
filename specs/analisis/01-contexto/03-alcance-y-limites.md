@@ -80,3 +80,11 @@ I1 incluye RF-065; I2 incluye RF-066 aunque las reservas se implementen en I3.
 I3 incluye RF-067/RF-068: análisis explicable de riesgos y redistribución supervisada.
 La optimización se evalúa por disponibilidad y reducción de pérdida evitable; no por
 cantidad de movimientos. No se promete merma cero ni un motor predictivo entrenado.
+
+## Ampliación de alcance: ayuda de IA
+
+Se incorpora RF-069/CU-021 como ayuda al uso para solicitante, farmacia, almacenero
+y auditor; no modifica exclusiones clínicas ni pagos. El modelo y corpus son
+componentes de apoyo; la confirmación de inventario mantiene sus controles normales.
+Ver [29](../03-requisitos/29-asistente-ia-por-rol.md). La anterior mención a IA como
+evolución opcional queda concretada en este alcance de ayuda solicitado.

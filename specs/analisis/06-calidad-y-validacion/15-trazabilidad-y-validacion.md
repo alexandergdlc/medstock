@@ -203,3 +203,12 @@ mantendrán los IDs como enlace estable a sus requisitos.
 ## Trazabilidad académica
 
 La [matriz de 16 criterios](24-matriz-criterios-evaluacion.md) añade EV → RF/RNF → entregable → E → K. El [plan de evidencias](28-plan-evidencias-sustentacion.md) define cómo se verificará cada criterio. No reemplaza la cobertura de negocio anterior.
+
+## Ampliación de ayuda con IA
+
+| Objetivo | RF | Reglas | CU | CA principal | Incremento |
+|---|---|---|---|---|---|
+| OBJ-006 | RF-069 | RN-002, RN-027, RN-029 | CU-021 | CA-069 | I3 |
+
+RF-069 aplica RNF-002, RNF-009, RNF-026 y RNF-027. EV-17 → RF-069/CU-021/CA-069
+→ E-17/K-17 completa la trazabilidad. Los 16 criterios del PDF permanecen intactos.

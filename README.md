@@ -9,9 +9,9 @@ Spec Kit y Codex, y gestión del flujo con Kanban.
 ## Estado actual
 
 Análisis ampliado para revisión académica, con Spec Kit configurado. Incluye
-29 documentos numerados de análisis y una guía de interoperabilidad; 68 requisitos
-funcionales, 25 requisitos de calidad, 46 reglas de negocio, 20 casos de uso y
-94 criterios/escenarios de aceptación, complementados por 10 verificaciones AM. La aplicación y las pruebas de carga
+30 documentos numerados de análisis y una guía de interoperabilidad; 69 requisitos
+funcionales, 27 requisitos de calidad, 46 reglas de negocio, 21 casos de uso y
+95 criterios/escenarios de aceptación, complementados por 10 verificaciones AM. La aplicación y las pruebas de carga
 todavía no están implementadas.
 
 La cadena debe admitir nuevas sedes por configuración. Tres clínicas serán los datos
@@ -87,3 +87,10 @@ Los parámetros operativos y la validación sanitaria continúan pendientes.
 ## Preparación de evaluación y diseño
 
 Los [16 criterios del profesor](specs/analisis/06-calidad-y-validacion/24-matriz-criterios-evaluacion.md) están trazados a requisitos, entregables y evidencias. Se añaden siete RNF (total: 25), verificaciones AM y un perfil de negocio para el prototipo sintético. La [transición HLD/LLD](specs/analisis/08-gestion/27-transicion-hld-lld.md) tiene puertas de entrada/salida. Documentar no equivale a implementar o validar clínicamente. Los conteos de la revisión 0.3.0 anterior se conservan como hito histórico.
+
+## Criterio complementario: ayuda con IA
+
+Los 16 criterios originales se conservan y se añade EV-17: [asistente de ayuda por
+rol](specs/analisis/03-requisitos/29-asistente-ia-por-rol.md), con guías autorizadas,
+citas, modelo gratuito candidato y degradación a ayuda estática al agotar cuota.
+Está especificado, no implementado. El asistente no modifica stock ni prescribe.

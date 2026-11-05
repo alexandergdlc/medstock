@@ -111,3 +111,10 @@ permanece visible en PN. No se autoriza pasar automáticamente a implementación
 - [26-decisiones-y-cierre-de-negocio](08-gestion/26-decisiones-y-cierre-de-negocio.md).
 - [27-transicion-hld-lld](08-gestion/27-transicion-hld-lld.md).
 - [28-plan-evidencias-sustentacion](06-calidad-y-validacion/28-plan-evidencias-sustentacion.md).
+
+## Criterio complementario de IA
+
+Se mantienen 16 criterios originales y se añade EV-17 comunicado por Alexander.
+[29 — Asistente de IA por rol](03-requisitos/29-asistente-ia-por-rol.md) especifica
+roles, modelo candidato gratuito dentro de cuota, fallos y límites. Totales actuales:
+69 RF, 27 RNF, 46 RN, 21 CU y 95 CA. Los conteos 0.3.0 son históricos.

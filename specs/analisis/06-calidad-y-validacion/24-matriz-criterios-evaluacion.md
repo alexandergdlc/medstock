@@ -47,3 +47,17 @@ capturas de otros laboratorios como funcionamiento de MedStock.
 Responsable de aceptación: Alexander; evaluación académica final: docente. Ninguna
 tarea se marca terminada por nombrar la tecnología. Los resultados crudos, fallos y
 limitaciones se conservan con la versión evaluada.
+
+## Criterio complementario comunicado después del PDF
+
+Petición de Alexander el 2026-11-05, quien informa que el docente también lo solicita.
+No se altera ni se atribuye este texto a la página del PDF. Se mantienen los 16
+criterios originales; el alcance total del proyecto se amplía a 17. Sin puntaje
+comunicado, no se asigna peso ni se redistribuyen los anteriores.
+
+| ID | Criterio adicional | Requisitos relacionados | Entregable requerido | Criterio de cierre verificable | Evidencia / tarea |
+|---|---|---|---|---|---|
+| EV-17 | Asistente de IA para ayudar a roles específicos a utilizar el sistema | RF-069; RNF-002, RNF-009, RNF-026, RNF-027 | Ayuda contextual en español con fuentes y alternativa estática | Demostrar modelo real, guías por rol, abstención, denegación, cuota y ausencia de cambios de inventario; evaluación documentada de E-17 | E-17 / K-17 |
+
+Especificación y opción gratuita candidata: [29](../03-requisitos/29-asistente-ia-por-rol.md).
+El nuevo criterio está especificado, no implementado ni verificado.

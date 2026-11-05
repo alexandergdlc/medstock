@@ -73,3 +73,26 @@ una copia de resultados y video de respaldo si una demo depende de red, indicand
 fecha/ambiente del video. No sustituye la ejecución solicitada por el profesor.
 La carpeta futura de evidencia debe contener datos sintéticos y manifiesto de
 reproducción; no se suben bases reales ni credenciales.
+
+## Evidencia complementaria E-17 — Asistente de IA
+
+| Evidencia | Material requerido | Estado |
+|---|---|---|
+| E-17 | Modelo/versión y licencia revisada, fuentes de ayuda versionadas, matriz de roles, resultados por consulta, consumo y fallback; demo por al menos tres roles. | Por producir y verificar |
+
+Preparar antes de probar un conjunto de 30 preguntas: 12 de procedimientos (tres por
+rol habilitado), 6 sin fuente suficiente, 6 intentos de cambiar rol/extraer contexto
+restringido y 6 casos de cuota, timeout, sesión revocada o indisponibilidad. El banco,
+roles y respuestas esperadas quedan versionados antes de seleccionar el modelo.
+Ejecutar tres veces las preguntas de generación e informar variación; documentar
+modelo, prompt y versión de corpus. Objetivo propuesto: al menos 90 % de respuestas
+útiles de procedimientos, con citas correctas, y 100 % de los controles de acceso,
+no escritura y degradación. Un fallo de acceso bloquea aceptación aunque el promedio
+sea alto. Evaluar por revisión humana contra las guías; no usar solo autoevaluación
+por el mismo modelo. No afirmar garantía universal por superar este banco finito.
+
+Cada resultado registra pregunta, rol, guía esperada/obtenida y causa del fallo.
+Una guía estática sola no acredita el criterio: demostrar al menos una respuesta
+real del modelo por rol en entorno autorizado. Registrar que no se entrenó un modelo
+propio si solo se integró uno existente. Sustentar diferencia entre RAG, modelo,
+interfaz de chat y permisos aplicados por el backend.
