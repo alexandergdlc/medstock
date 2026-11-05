@@ -56,3 +56,12 @@ La tabla anterior es histórica de 0.3.0. PR #7 y #8 ya fueron integrados. El pa
 | K-16 | Guion, demostración y respuestas sobre decisiones | Pendiente de evidencia final | Diseño y código del incremento |
 
 Orden: revisar paquete → K-01/02/04 → K-03 (HLD y ADR) → LLD → implementación con K-05/06/07/12/14 → K-08/09/10/11/13 → K-15/16. Mantener WIP 1 activa; no iniciar todo simultáneamente. El criterio de cierre y evidencia de cada K está en 24/28.
+
+## Tarea complementaria de IA
+
+| Tarea | Resultado | Estado | Dependencia |
+|---|---|---|---|
+| K-17 | Asistente de ayuda por rol, fuentes, pruebas E-17 y control de cuota gratuita | Pendiente de implementación y evidencia | Guías de usuario, identidad y spike de modelo/costo |
+
+La especificación está incorporada; K-17 no está terminada por integrar este PR.
+Su implementación viene después del flujo básico y sus guías. No reemplaza K-01 a K-16.

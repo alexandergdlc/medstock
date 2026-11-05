@@ -435,3 +435,22 @@ flowchart TD
     N2 -.-> E2["Stock cambia después de propuesta: revalidar antes de expedir."]
     N3 -.-> E3["No incrementar consumo aparente con traslados, bajas o ajustes."]
 ```
+
+## CU-021 — Obtener ayuda contextual por rol
+
+Actores: roles habilitados; servicio de inferencia como colaborador externo propuesto.
+
+```mermaid
+flowchart TD
+    A["Abrir ayuda y preguntar"] --> B["Validar sesión y rol en servidor"]
+    B --> C["Recuperar guías autorizadas"]
+    C --> D{"Fuente suficiente y cuota disponible"}
+    D -->|Sí| E["Generar ayuda con fuentes"]
+    D -->|No| F["Abstención o guía estática"]
+    E --> G["Validar enlaces y mostrar respuesta"]
+    E -.->|Fallo o timeout| F
+    G --> H["Volver al formulario habitual"]
+    F --> H
+```
+
+El gráfico no añade una vía para confirmar movimientos desde la conversación.

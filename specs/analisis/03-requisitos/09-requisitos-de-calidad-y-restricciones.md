@@ -88,3 +88,14 @@ RNF-001 a RNF-018 y la matriz de [criterios](../06-calidad-y-validacion/24-matri
 | RNF-023 | Carga reproducible | k6 versionado con CP-01/VD-01, resultados crudos, métricas por operación y conciliación; registrar límites y no confundir prueba local con capacidad remota. | E-13 |
 | RNF-024 | Diagnóstico operativo | Cada operación posee correlación; errores, conflictos, reintentos y trabajos fallidos se distinguen sin registrar secretos; medir latencia, tasa de errores y acumulación de cola si se incorpora. | E-08, E-12, E-13 |
 | RNF-025 | Pruebas por nivel | Cada regla crítica tiene positivo/negativo; concurrencia y fallos se ensayan contra persistencia; recorridos E2E prueban roles/sedes en navegador. CI conserva reportes y fallos. | E-05, E-06 |
+
+## Calidad del asistente de ayuda (criterio complementario)
+
+| ID | Obligación | Aceptación | Evidencia |
+|---|---|---|---|
+| RNF-026 | IA de ayuda segura y sustentada | Servidor filtra guías por rol; respuesta cita guía/versión vigente o se abstiene; no acceso del modelo a inventario ni herramientas de escritura. Cero fugas/cambios de stock en escenarios de E-17. | E-17 |
+| RNF-027 | Costo y degradación de ayuda | Inferencia solo dentro del presupuesto gratuito; al alcanzar límite, timeout o error mostrar guía estática sin bloquear operaciones. En plan de pago requiere control local conservador que corte antes de exceder cuota; no basta una alerta de gasto. | E-17 |
+
+Los objetivos de p95 del inventario no se trasladan a generación de IA. El diseño
+fijará timeout y latencia objetivo a partir de una prueba pequeña, sin prometer que
+2000 usuarios puedan generar respuestas simultáneas dentro de cuotas gratuitas.

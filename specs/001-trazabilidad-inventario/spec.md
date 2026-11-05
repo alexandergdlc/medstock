@@ -295,3 +295,11 @@ RF-065 a RF-068 amplían el catálogo canónico: red de custodia, autorización 
 ### Session 2026-11-05
 
 El propietario solicita incorporar los 16 criterios, identificar ampliaciones, cerrar decisiones de negocio, preparar HLD/LLD y definir evidencias. Se enlaza la [matriz canónica](../analisis/06-calidad-y-validacion/24-matriz-criterios-evaluacion.md). El [perfil sintético DP](../analisis/08-gestion/26-decisiones-y-cierre-de-negocio.md) es una decisión de ingeniería revisable, no una respuesta inventada de un responsable farmacéutico. Los [AM](../analisis/03-requisitos/25-ampliaciones-y-aceptacion.md) complementan aceptación. Permanecen diferidos proveedor/motor, presupuesto remoto y validación externa; 12/15 comprobaciones de calidad siguen satisfechas. No se ejecutó speckit-analyze ni se generó implementación.
+
+### Session 2026-11-05 — Asistente de ayuda
+
+Alexander pide integrar las actualizaciones y añadir un criterio adicional de IA.
+Se incorpora EV-17, RF-069/CU-021/CA-069 con RNF-026/RNF-027: ayuda al uso por roles
+habilitados, fuentes permitidas, sin herramientas de escritura y fallback estático.
+La [especificación de ayuda](../analisis/03-requisitos/29-asistente-ia-por-rol.md)
+concreta alcance. Los 16 criterios originales permanecen sin modificaciones.

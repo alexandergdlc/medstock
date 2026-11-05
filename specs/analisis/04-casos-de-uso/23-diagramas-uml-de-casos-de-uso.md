@@ -25,3 +25,11 @@ Los óvalos representan objetivos del actor; las asociaciones no describen el or
 [Fuente PlantUML](../diagramas/puml/CU-modulo-4.puml). Los roles exactos están rotulados en la vista y en cada CU.
 
 ![Control y optimización](../diagramas/svg/CU-modulo-4.svg)
+
+## Ayuda contextual añadida por criterio complementario
+
+CU-021 incorpora varios roles habilitados y un proveedor de inferencia propuesto,
+con el flujo en el [atlas de actividades](21-diagramas-de-casos-de-uso.md). Las cuatro
+vistas UML 0.3.0 anteriores conservan su alcance histórico; la vista de contenedores
+de diseño deberá situar este colaborador y el límite de confianza. No representan
+que el proveedor esté ya contratado o implementado.

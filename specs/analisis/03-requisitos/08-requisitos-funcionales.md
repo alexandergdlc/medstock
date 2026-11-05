@@ -906,3 +906,28 @@ El sistema debe: Preparar propuesta trazable de redistribución, con origen/dest
 ## Verificaciones adicionales de la revisión académica
 
 Las especializaciones AM-01 a AM-10 de [25](25-ampliaciones-y-aceptacion.md) complementan los CA existentes sin renumerarlos. El perfil sintético de [26](../08-gestion/26-decisiones-y-cierre-de-negocio.md) permite diseñar el prototipo; no acredita validación farmacéutica externa.
+
+| ID | Capacidad | Prioridad | Incremento | Actor | CU |
+|---|---|---|---|---|---|
+| RF-069 | Ayuda contextual de IA | P2 | I3 | Roles habilitados | CU-021 |
+
+## RF-069 — Consultar ayuda contextual de IA por rol
+
+**Actor:** Solicitante, farmacia, almacenero o auditor con acceso habilitado. **Prioridad:** P2. **Incremento:** I3.
+
+**Objetivo:** OBJ-006. **Caso:** CU-021. **Reglas:** RN-002, RN-027, RN-029.
+
+El sistema debe permitir consultar en español un asistente de IA de ayuda al uso,
+con instrucciones y enlaces a guías vigentes filtrados según rol y pantalla. El rol
+se obtiene de la sesión validada por el servidor, nunca del texto del usuario.
+El asistente no confirma movimientos, autoriza solicitudes, cambia roles ni prescribe.
+
+**CA-069 — Aceptación principal:** Un solicitante pregunta cómo consultar su saldo
+pendiente: recibe pasos correspondientes a su rol y un enlace a una guía vigente.
+La misma conversación no permite ejecutar un despacho ni ver información de otra
+sede. Si falta fuente suficiente, el asistente lo indica; si falla la IA o se agota
+la cuota gratuita, se ofrece la guía estática sin impedir operar el sistema.
+
+**Origen y estado:** petición explícita de Alexander el 2026-11-05: criterio adicional
+comunicado por el docente; capacidad incluida en análisis, todavía no implementada.
+Ver [29](29-asistente-ia-por-rol.md) para roles, límites y escenarios de prueba.

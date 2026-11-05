@@ -64,3 +64,18 @@ concreto; múltiples Workers por sí solos no demuestran independencia arquitect
 Salida de HLD: ADR coherentes y riesgos explícitos. Salida de LLD: contratos,
 restricciones, secuencias y pruebas que permiten implementar sin inventar políticas.
 Un documento con casillas vacías no supera ninguna de esas puertas.
+
+## Extensión HLD/LLD para EV-17
+
+HLD: componente de ayuda aislado del núcleo; corpus versionado por rol, proveedor
+de inferencia reemplazable, controles de acceso y presupuesto antes de la llamada.
+RAG mínimo puede recuperar fragmentos por etiquetas/búsqueda textual; no exige
+base vectorial ni otro servicio de pago. Cada fragmento conserva ID/versión/enlace.
+
+LLD: contrato de consulta (sesión, pantalla permitida, pregunta acotada), límites
+de entrada/salida, timeout, sanitización, estado sin fuente y fallback. Revalidar
+rol en cada petición; no confiar en permisos del historial. Renderizar texto/enlaces
+con destinos permitidos, sin ejecutar HTML del modelo. No tools de escritura ni SQL.
+El diseño debe impedir acceder directamente al proveedor con credenciales del navegador.
+Medir calidad en español, costo y latencia antes de cerrar el modelo. La carga del
+asistente se ensaya aparte de CP-01: 2000 VU de inventario no implica 2000 generaciones.

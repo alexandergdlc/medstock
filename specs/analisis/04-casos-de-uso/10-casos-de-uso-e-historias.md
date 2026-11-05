@@ -492,3 +492,23 @@ la relación historia → CU → RF → RN → CA de 15.
 
 
 Diagramas complementarios: [actividades de cada caso](21-diagramas-de-casos-de-uso.md) y [vista UML por módulo](23-diagramas-uml-de-casos-de-uso.md).
+
+## CU-021 — Obtener ayuda contextual por rol
+
+**Actor principal:** Solicitante, farmacia, almacenero o auditor habilitado.
+**Actor secundario técnico propuesto:** Servicio de inferencia; proveedor pendiente
+de prueba. La guía interna es información del sistema, no un actor externo.
+**Precondiciones:** Sesión válida, rol autorizado, documentación publicada para ese rol.
+**Requisito:** RF-069. **Disparador:** Pregunta sobre una pantalla o procedimiento.
+**Postcondición:** Guía informada o alternativa estática; inventario y permisos sin cambios.
+
+1. Abrir Ayuda y formular la consulta.
+2. Servidor valida identidad/ámbito y selecciona únicamente guías autorizadas vigentes.
+3. Si hay fuente suficiente y presupuesto, enviar al modelo la pregunta sanitizada y
+   fragmentos mínimos; no enviar existencias, nombres de pacientes ni credenciales.
+4. Responder en español con pasos y enlaces permitidos, marcando que es ayuda generada.
+5. Usuario consulta la guía o vuelve al formulario; toda operación usa su autorización normal.
+
+**Alternativas:** sesión revocada: denegar; rol no habilitado: ayuda estática permitida;
+sin fuente: abstenerse; instrucción maliciosa: no alterar permisos/contexto; cuota/error:
+guía estática. No guardar historial conversacional persistente en el primer alcance.
