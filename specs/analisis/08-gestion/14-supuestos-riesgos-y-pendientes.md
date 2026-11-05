@@ -114,3 +114,7 @@ PN-007 permanece abierto y el análisis usa fuentes documentales identificadas.
 
 La organización inicial y la optimización están en RN-043 a RN-046. Los parámetros
 numéricos de cobertura, demanda, reserva y prioridad urgente siguen en PN-002.
+
+## Actualización de cierre por ámbito — 2026-11-05
+
+El [registro 26](26-decisiones-y-cierre-de-negocio.md) fija el estado actual: DN consolida decisiones del propietario y DP establece un perfil académico sintético. Las tablas previas conservan su significado para validación operativa real. PN-008 tiene la rúbrica resuelta, pero no fecha/puntajes; PN-005/006/007/009 conservan sus condiciones de evidencia. No se marcan como validadas políticas sanitarias por elegir semillas.

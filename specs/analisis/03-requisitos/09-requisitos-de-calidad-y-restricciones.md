@@ -73,3 +73,18 @@ incluso con cancelación concurrente. RF-067/RF-068 aplican RNF-017: mismo corte
 parámetros reproducen los indicadores; datos insuficientes se explicitan. Un análisis
 costoso no debe impedir confirmaciones de stock; el presupuesto y ensayo técnico
 se definirán con PN-005/PN-009. No se añaden metas de latencia sin perfil medible.
+
+## Obligaciones de calidad derivadas de la rúbrica (2026-11-05)
+
+Estado: especificadas para implementación académica; no verificadas. Complementan
+RNF-001 a RNF-018 y la matriz de [criterios](../06-calidad-y-validacion/24-matriz-criterios-evaluacion.md).
+
+| ID | Obligación | Aceptación | Evidencia |
+|---|---|---|---|
+| RNF-019 | Entrega por DNS/CDN | Dominio o subdominio resuelve al despliegue esperado; HTTPS válido; recursos estáticos servidos por CDN con cabeceras registradas. | E-10 |
+| RNF-020 | Caché segura | Definir claves/TTL/invalidez por recurso; excluir confirmaciones, identidad y autorización; demostrar miss/hit y actualización sin fuga entre usuarios/sedes. | E-11 |
+| RNF-021 | Integración y entrega continuas | PR ejecuta controles/pruebas/build; fallo bloquea publicación. Ambientes y secretos separados; despliegue identificable por commit y reversión documentada. | E-12 |
+| RNF-022 | Reproducción del repositorio y datos | Desde checkout limpio se preparan esquema, migraciones y semillas sintéticas con instrucciones versionadas; ninguna credencial ni dato real se publica. | E-14 |
+| RNF-023 | Carga reproducible | k6 versionado con CP-01/VD-01, resultados crudos, métricas por operación y conciliación; registrar límites y no confundir prueba local con capacidad remota. | E-13 |
+| RNF-024 | Diagnóstico operativo | Cada operación posee correlación; errores, conflictos, reintentos y trabajos fallidos se distinguen sin registrar secretos; medir latencia, tasa de errores y acumulación de cola si se incorpora. | E-08, E-12, E-13 |
+| RNF-025 | Pruebas por nivel | Cada regla crítica tiene positivo/negativo; concurrencia y fallos se ensayan contra persistencia; recorridos E2E prueban roles/sedes en navegador. CI conserva reportes y fallos. | E-05, E-06 |

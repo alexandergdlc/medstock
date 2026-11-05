@@ -199,3 +199,7 @@ registrar fixture, identidad de operaciones, intercalación/fallo y conciliació
 No hay pruebas de aplicación ejecutadas. Integrar este análisis no convierte sus
 CA en pruebas pasadas ni elimina PN. Las pruebas manuales y automatizadas futuras
 mantendrán los IDs como enlace estable a sus requisitos.
+
+## Trazabilidad académica
+
+La [matriz de 16 criterios](24-matriz-criterios-evaluacion.md) añade EV → RF/RNF → entregable → E → K. El [plan de evidencias](28-plan-evidencias-sustentacion.md) define cómo se verificará cada criterio. No reemplaza la cobertura de negocio anterior.

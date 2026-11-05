@@ -8,9 +8,10 @@ Spec Kit y Codex, y gestión del flujo con Kanban.
 
 ## Estado actual
 
-Análisis inicial 0.3.0 preparado para revisión, con Spec Kit configurado. Incluye
-24 documentos de análisis, 68 requisitos funcionales, 46 reglas de negocio, 20 casos
-de uso y 94 criterios/escenarios de aceptación. La aplicación y las pruebas de carga
+Análisis ampliado para revisión académica, con Spec Kit configurado. Incluye
+29 documentos numerados de análisis y una guía de interoperabilidad; 68 requisitos
+funcionales, 25 requisitos de calidad, 46 reglas de negocio, 20 casos de uso y
+94 criterios/escenarios de aceptación, complementados por 10 verificaciones AM. La aplicación y las pruebas de carga
 todavía no están implementadas.
 
 La cadena debe admitir nuevas sedes por configuración. Tres clínicas serán los datos
@@ -82,3 +83,7 @@ vistas UML por módulo, además de los modelos de dominio/estados.
 - [Casos de uso UML](specs/analisis/04-casos-de-uso/23-diagramas-uml-de-casos-de-uso.md).
 
 Los parámetros operativos y la validación sanitaria continúan pendientes.
+
+## Preparación de evaluación y diseño
+
+Los [16 criterios del profesor](specs/analisis/06-calidad-y-validacion/24-matriz-criterios-evaluacion.md) están trazados a requisitos, entregables y evidencias. Se añaden siete RNF (total: 25), verificaciones AM y un perfil de negocio para el prototipo sintético. La [transición HLD/LLD](specs/analisis/08-gestion/27-transicion-hld-lld.md) tiene puertas de entrada/salida. Documentar no equivale a implementar o validar clínicamente. Los conteos de la revisión 0.3.0 anterior se conservan como hito histórico.
