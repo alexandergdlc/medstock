@@ -118,3 +118,7 @@ Se mantienen 16 criterios originales y se añade EV-17 comunicado por Alexander.
 [29 — Asistente de IA por rol](03-requisitos/29-asistente-ia-por-rol.md) especifica
 roles, modelo candidato gratuito dentro de cuota, fallos y límites. Totales actuales:
 69 RF, 27 RNF, 46 RN, 21 CU y 95 CA. Los conteos 0.3.0 son históricos.
+
+## Planificación acelerada — 15 de noviembre de 2026
+
+[30 — Contexto, decisiones y entrega del 4 de diciembre](08-gestion/30-actualizacion-y-plan-de-entrega.md) enlaza la auditoría de main, cronograma ejecutable, identidad/entornos y ADR propuesto. Se conservan los 17 criterios y los IDs de requisitos.

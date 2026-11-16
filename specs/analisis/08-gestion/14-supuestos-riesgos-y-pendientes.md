@@ -55,7 +55,7 @@ confirmado. El borrador permite revisarlas sin pedir respuestas para cada párra
 | PN-005 | Perfil, volumen y tiempos objetivos de carga | Factibilidad de 2 000 usuarios y cuota | Alexander antes de plan de carga / diseño de rendimiento |
 | PN-006 | Retención, respaldos, RPO/RTO y referencia confiable de auditoría | Recuperación y capacidad de detectar reescritura/truncado | Organización y arquitectura antes de producción |
 | PN-007 | Organización concreta, entrevistas y normativa aplicable consolidada | Validación externa y afirmaciones sanitarias | Alexander / profesional competente antes de alegar uso real |
-| PN-008 | Rúbrica, fecha y exigencia de diagramas del profesor | Forma de entrega | Alexander con docente antes de entrega académica |
+| PN-008 | Rúbrica de 16 criterios + IA documentadas; fecha 2026-12-04 comunicada; faltan hora, puntajes y aclaraciones docentes de diagramas | Forma de entrega | Alexander con docente antes de entrega académica |
 | PN-009 | Fuente de verdad y transacción stock-documento-auditoría | Viabilidad técnica del núcleo | Fase de arquitectura; prototipo antes de implementar I2 |
 
 PN-001 a PN-004 no bloquean revisar el dossier, pero bloquean implementar sus decisiones
@@ -118,3 +118,7 @@ numéricos de cobertura, demanda, reserva y prioridad urgente siguen en PN-002.
 ## Actualización de cierre por ámbito — 2026-11-05
 
 El [registro 26](26-decisiones-y-cierre-de-negocio.md) fija el estado actual: DN consolida decisiones del propietario y DP establece un perfil académico sintético. Las tablas previas conservan su significado para validación operativa real. PN-008 tiene la rúbrica resuelta, pero no fecha/puntajes; PN-005/006/007/009 conservan sus condiciones de evidencia. No se marcan como validadas políticas sanitarias por elegir semillas.
+
+## Corte 2026-11-15
+
+La fecha objetivo queda confirmada como 4 de diciembre; ver [30](30-actualizacion-y-plan-de-entrega.md) y su auditoría. PN-005/006/007/009 conservan condiciones de evidencia. La preferencia PostgreSQL/Supabase es propuesta de arquitectura, no cierre de transacción, identidad o presupuesto.
