@@ -56,6 +56,23 @@ STAGING y PROD separados, DEMO puede reservar STAGING con datos sintéticos.
 6. Documentar resultado por alternativa, límites, versión, decisión, consecuencias
    y plan de reversión. Si falla la opción preferida, no llamarla aceptada.
 
-No se ejecutaron estas pruebas en esta tarea. Fecha prevista no significa decisión
-cerrada; PL-004 depende de estos resultados. El ADR no autoriza aprovisionar PROD,
-contratar planes, tocar otras aplicaciones ni iniciar carga contra Google.
+## Evidencia parcial de PL-003 (29 nov 2026)
+
+El [ensayo SQL local](../spikes/pl-003-postgresql/README.md) pasó tres ejecuciones
+en PostgreSQL 18.6. Dos despachos concurrentes de 7 unidades compitieron por 10
+unidades repartidas en dos lotes. El primero confirmó 7 por FEFO. El segundo
+esperó al primero y, al encontrar 3, rechazó el despacho completo. Repetir cada
+clave devolvió su resultado previo. Cambiar el contenido con la misma clave fue
+rechazado. Un error previo al commit revirtió saldo, documento, líneas, estado de
+solicitud, auditoría y clave de operación.
+
+**Recomendación**. Mantener PostgreSQL como primer candidato para el despacho.
+Conservar la transacción única y documentar en LLD el protocolo de bloqueo que
+deberán seguir todos los escritores del ámbito ubicación/producto. Confirmar
+desde Workers el acceso transaccional y los permisos sobre el motor de ensayo.
+Quedan por probar hasta diez líneas de solicitud, la identidad real y el presupuesto.
+PL-003 sigue abierto y el ADR conserva su estado **PROPUESTO**. PL-004 depende de
+la evidencia de las decisiones que vaya a utilizar.
+
+El aprovisionamiento de PROD, la contratación de planes, los cambios en otras
+aplicaciones y cualquier carga contra Google requieren autorización específica.
