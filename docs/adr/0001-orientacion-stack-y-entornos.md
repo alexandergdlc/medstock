@@ -82,5 +82,18 @@ comprobar los permisos sobre el motor de ensayo. Quedan por probar la identidad 
 el presupuesto. PL-003 sigue abierto y el ADR conserva su estado **PROPUESTO**. PL-004 depende de
 la evidencia de las decisiones que vaya a utilizar.
 
+## Evidencia del Worker local
+
+El [ensayo HTTP](../spikes/pl-003-worker/README.md) pasó tres ejecuciones con
+workerd, Postgres.js 3.4.8 y PostgreSQL 18.6. Se comprobaron la contención entre
+solicitudes de diez líneas, la repetición concurrente de la misma clave,
+la recuperación del documento, el rechazo por sede, la revocación de un permiso
+sintético y el rollback ante un fallo al confirmar.
+
+Esta evidencia confirma la integración local del runtime y la transacción SQL.
+El paso remoto debe comprobar la ruta con Hyperdrive, TLS, permisos e identidad
+reales. El ADR sigue propuesto hasta contar con esa evidencia y resolver cuotas
+y presupuesto.
+
 El aprovisionamiento de PROD, la contratación de planes, los cambios en otras
 aplicaciones y cualquier carga contra Google requieren autorización específica.

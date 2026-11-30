@@ -6,6 +6,8 @@ CU-015 para el prototipo I2. Referencias normativas en el
 y las [reglas de negocio](../../specs/analisis/02-negocio/07-reglas-del-negocio.md).
 El [ensayo SQL local](../spikes/pl-003-postgresql/README.md) respalda el protocolo
 de bloqueo. Los contratos HTTP y permisos de este documento son candidatos de diseño.
+El [ensayo desde un Worker local](../spikes/pl-003-worker/README.md) valida
+un subconjunto de confirmación y recuperación por clave.
 
 ## Operaciones y permisos
 
@@ -127,8 +129,8 @@ la unidad de trabajo del despacho y persistir el rechazo en el registro de
 operaciones. Una nueva decisión de negocio usa una clave nueva. Cuando el resultado
 sea incierto, consultar la clave o reenviar el mismo contenido con la clave original.
 El ensayo multilínea actual revierte la clave junto con las escrituras si falla.
-La persistencia de rechazos terminales y la consulta por clave requieren
-implementación y prueba en la API. El contrato de consentimiento propone una
+El Worker de ensayo ya verificó por HTTP la persistencia del rechazo por
+stock y la consulta por clave. El contrato de consentimiento propone una
 referencia verificable. Su mecanismo concreto requiere validación con el responsable.
 
 ## Errores que verá el operador
@@ -156,9 +158,9 @@ detalles internos de SQL fuera de esa respuesta.
 |---|---|---|
 | Autorizar 80 de 100, entregar 40 y conservar 40 autorizadas pendientes | CA-066 | Prueba de integración HTTP pendiente. |
 | Entregar 12 de 20 tras aceptar 12 y conservar 8 pendientes | CA-041 | Prueba de consentimiento, cambios concurrentes y constancia pendiente. |
-| Competir por los mismos productos, ordenar FEFO y revertir un fallo | CA-015, CA-016, AM-02 | Verificado en PostgreSQL local con una línea y con diez. Repetición desde Workers pendiente. |
-| Perder la respuesta y recuperar el mismo documento por identidad | CA-018, AM-02 | Reintento SQL comprobado. Simulación de pérdida HTTP y consulta por clave pendientes. |
-| Revocar el rol o solicitar una sede ajena | AM-01 | Prueba de identidad y permisos pendiente. |
+| Competir por los mismos productos, ordenar FEFO y revertir un fallo | CA-015, CA-016, AM-02 | Verificado en PostgreSQL con una línea y con diez. El Worker local reprodujo el escenario de diez líneas. |
+| Perder la respuesta y recuperar el mismo documento por identidad | CA-018, AM-02 | Verificado en el Worker local descartando el cuerpo tras leer las cabeceras, recuperando por clave y repitiendo el envío. |
+| Revocar el rol o solicitar una sede ajena | AM-01 | Denegación y revocación verificadas en el Worker local con identidades sintéticas. Proveedor real pendiente. |
 | Verificar integridad de la cadena de auditoría ante alteraciones | RN-025 | Prueba con una referencia independiente pendiente. |
 
 La edición de borradores y la cancelación de remanentes pertenecen a CU-007.

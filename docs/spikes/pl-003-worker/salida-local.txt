@@ -1,0 +1,8 @@
+workerd 2026-11-29
+PostgreSQL: "18.6"
+Accesos rechazados: {"otra_sede": 403, "sin_sesion": 401, "solicitud_ajena": 404}
+Fallo al confirmar: {"http": 503, "rollback_completo": true, "sqlstate": "P0030"}
+Contención observada: {"A": 201, "B": 409, "lineas_por_despacho": 10, "misma_clave_en_paralelo": 201}
+Recuperación por clave: {"cambio_de_cantidad": 409, "consulta": 200, "documentos": 1, "reintento": 201}
+Permiso revocado: {"consulta": 403, "despacho": 403, "stock_sin_cambios": true}
+PL-003 HTTP: comprobaciones superadas.
