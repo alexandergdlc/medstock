@@ -74,10 +74,25 @@ por ubicación y producto en orden estable, y procesa después las líneas por n
 | Fallo tras escribir las diez líneas | Se comprobó desde la transacción el saldo descontado, 20 asignaciones, 10 líneas atendidas, el documento y su evento. Una división por cero antes de confirmar revirtió ese estado completo. |
 | Confirmación y reintento | La misma clave confirmó después del rollback. Quedaron 30 unidades entregadas, 20 asignaciones por FEFO, un documento y un evento. Repetir la operación devolvió el ID del mismo documento. La misma clave con otra cantidad fue rechazada. |
 
-Pasaron tres ejecuciones del guion ampliado. La concurrencia entre dos sesiones
-se observó en el escenario de una línea. El escenario de diez líneas comprobó las
-escrituras y el rollback de un documento. Véase la
-[salida de la primera ejecución del guion ampliado](salida-multilinea-local.txt).
+La [primera ampliación del guion](salida-multilinea-local.txt) comprobó las
+escrituras y el rollback de un documento de diez líneas. La prueba de dos
+sesiones simultáneas sobre ese documento se añadió en el siguiente escenario.
+
+### Dos despachos multilínea simultáneos
+
+El guion vigente enfrenta dos solicitudes de diez líneas sobre los mismos diez
+productos. A pide 3 unidades de cada uno. B procesa los productos en orden inverso
+y pide 4 de `producto-01` en su línea 10. Hay 6 unidades de cada producto al comienzo.
+El guion retiene el commit de A y verifica mediante `pg_blocking_pids` que B espera
+en PostgreSQL.
+
+Al confirmar A, quedan 3 unidades de cada producto. B puede asignar sus primeras
+nueve líneas pero falla en la décima. Tras el rollback, B tiene cero unidades
+atendidas y el inventario, el documento, las 20 asignaciones FEFO y el evento
+coinciden con lo escrito exclusivamente por A. Ambas transacciones adquieren los
+bloqueos de inventario en el mismo orden, independientemente del orden de las
+líneas de la solicitud. Pasaron tres ejecuciones en PostgreSQL 18.6 local.
+[Salida de una ejecución con concurrencia multilínea](salida-contencion-multilinea-local.txt).
 
 ## Lectura para el ADR
 
@@ -90,10 +105,10 @@ afecten el mismo ámbito deberán compartir ese protocolo. Para operaciones de v
 productos, el diseño debe definir un orden de bloqueo común y comprobar interbloqueos.
 
 **Recomendación**. Mantener PostgreSQL como primer candidato para la siguiente
-prueba del ADR. La evidencia local cubre concurrencia de una línea y atomicidad
-de diez líneas. Quedan pendientes la contención entre dos despachos multilínea
-y con reservas y bloqueos de lote, la parcialidad consentida, la autorización por sede
-y la verificación de la cadena de auditoría. La ejecución local aporta evidencia de
+prueba del ADR. La evidencia local cubre concurrencia y atomicidad en escenarios
+de una y diez líneas. Quedan pendientes las carreras con reservas y cambios de
+estado de lote, la parcialidad consentida, la autorización por sede y la verificación
+de la cadena de auditoría. La ejecución local aporta evidencia de
 integridad funcional en este escenario. El perfil remoto y la meta de 2 000 usuarios
 requieren pruebas propias.
 

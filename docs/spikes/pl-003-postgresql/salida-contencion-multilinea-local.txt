@@ -1,0 +1,15 @@
+PostgreSQL: "18.6"
+Contención observada en pg_blocking_pids: "una línea"
+A: {"entregadas": 7, "estado": "confirmado", "lotes": [{"lote": "lote-proximo", "unidades": 5}, {"lote": "lote-posterior", "unidades": 2}]}
+B: {"disponible": 3, "entregadas": 0, "estado": "stock_insuficiente"}
+Después de A y B: {"auditoria": {"op-a": {"detalle": {"entregadas": 7, "estado": "confirmado", "lotes": [{"lote": "lote-proximo", "unidades": 5}, {"lote": "lote-posterior", "unidades": 2}]}, "evento": "despacho_confirmado"}}, "documentos": {"op-a": {"solicitud": "sol-a", "unidades": 7}}, "entregadas": {"sol-a": 7, "sol-b": 0, "sol-fallo": 0}, "lineas": [{"despacho": "op-a", "lote": "lote-proximo", "orden": 1, "unidades": 5}, {"despacho": "op-a", "lote": "lote-posterior", "orden": 2, "unidades": 2}], "operaciones": {"op-a": {"entregadas": 7, "estado": "confirmado", "lotes": [{"lote": "lote-proximo", "unidades": 5}, {"lote": "lote-posterior", "unidades": 2}]}, "op-b": {"disponible": 3, "entregadas": 0, "estado": "stock_insuficiente"}}, "stock": {"lote-posterior": 3, "lote-proximo": 0}}
+Reintentos: {"contenido_distinto_sqlstate": "22023", "estado_sin_cambios": true, "mismo_resultado": true}
+Fallo: {"escrituras_provisionales_verificadas": true, "rollback_completo": true, "sqlstate": "22012"}
+Reintento después de rollback: {"resultado": {"entregadas": 2, "estado": "confirmado", "lotes": [{"lote": "lote-posterior", "unidades": 2}]}, "stock": {"lote-posterior": 1, "lote-proximo": 0}}
+Diez líneas sin stock en la última: {"linea_rechazada": 10, "rollback_completo": true}
+Diez líneas con fallo previo al COMMIT: {"rollback_completo": true, "sqlstate": "22012"}
+Contención observada en pg_blocking_pids: "diez líneas"
+Competencia multilínea: {"cantidad_solicitada_b": 4, "documento_confirmado": "op-10", "linea_rechazada_b": 10, "solicitudes": 2, "stock_disponible_producto_01": 3}
+Diez líneas confirmadas: {"asignaciones_fefo": 20, "documentos": 1, "eventos_auditoria": 1, "lineas": 10, "reintento_sin_duplicados": true, "unidades": 30}
+Duración total del guion en segundos: 0.555
+PL-003 SQL: comprobaciones superadas.

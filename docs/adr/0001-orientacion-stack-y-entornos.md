@@ -69,13 +69,16 @@ solicitud, auditoría y clave de operación.
 La ampliación local confirmó diez líneas de una solicitud en un documento, con
 un evento de auditoría y 20 asignaciones por FEFO. La falta de stock en la última
 línea y un fallo antes del commit revirtieron todas las escrituras. El reintento
-confirmó una sola vez.
+confirmó una sola vez. En la siguiente prueba, dos despachos de diez líneas
+compitieron por los mismos productos en orden inverso. PostgreSQL observó el
+bloqueo. Tras confirmar A, B recalculó y revirtió todas sus líneas al faltar
+stock en la última.
 
 **Recomendación**. Mantener PostgreSQL como primer candidato para el despacho.
 Conservar la transacción única y documentar en LLD el protocolo de bloqueo que
 deberán seguir todos los escritores del ámbito ubicación/producto. Confirmar
-desde Workers el acceso transaccional, la contención entre despachos multilínea
-y los permisos sobre el motor de ensayo. Quedan por probar la identidad real y
+desde Workers el acceso transaccional, repetir la contención multilínea y
+comprobar los permisos sobre el motor de ensayo. Quedan por probar la identidad real y
 el presupuesto. PL-003 sigue abierto y el ADR conserva su estado **PROPUESTO**. PL-004 depende de
 la evidencia de las decisiones que vaya a utilizar.
 
