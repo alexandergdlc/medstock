@@ -38,6 +38,8 @@ INSERT INTO permisos_http (actor, sede) VALUES
 ALTER FUNCTION descontar_fefo(text, text, integer, date) SET search_path FROM CURRENT;
 ALTER FUNCTION despachar_multilinea(text, text, integer[]) SECURITY DEFINER;
 ALTER FUNCTION permiso_http_vigente(text, text) SECURITY DEFINER;
+-- El trigger diferido se ejecuta fuera de la función de despacho al confirmar.
+ALTER FUNCTION ensayo_fallar_al_confirmar() SECURITY DEFINER;
 REVOKE ALL ON SCHEMA :"schema" FROM PUBLIC;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA :"schema" FROM PUBLIC;
 GRANT USAGE ON SCHEMA :"schema" TO :"worker_role";

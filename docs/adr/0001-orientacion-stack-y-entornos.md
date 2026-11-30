@@ -78,9 +78,9 @@ stock en la última.
 Conservar la transacción única y documentar en LLD el protocolo de bloqueo que
 deberán seguir todos los escritores del ámbito ubicación/producto. Confirmar
 desde Workers el acceso transaccional, repetir la contención multilínea y
-comprobar los permisos sobre el motor de ensayo. Quedan por probar la identidad real y
-el presupuesto. PL-003 sigue abierto y el ADR conserva su estado **PROPUESTO**. PL-004 depende de
-la evidencia de las decisiones que vaya a utilizar.
+comprobar los permisos sobre el motor de ensayo. En ese punto quedaban por probar
+la identidad real y el presupuesto. PL-004 depende de la evidencia de las
+decisiones que vaya a utilizar.
 
 ## Evidencia del Worker local
 
@@ -95,10 +95,17 @@ repitió el ensayo con el binding local de Hyperdrive y JWT ES256 firmados por
 un emisor de prueba. Confirmó la resolución de identidad por emisor y sujeto,
 la denegación de tokens inválidos y el permiso vigente por sede.
 
-Esta evidencia confirma la integración local del runtime y la transacción SQL.
-El paso remoto debe comprobar la ruta con Hyperdrive, TLS, permisos e identidad
-reales. El ADR sigue propuesto hasta contar con esa evidencia y resolver cuotas
-y presupuesto.
+## Evidencia del Worker remoto (30 nov 2026)
+
+El [ensayo remoto de PL-003](../spikes/pl-003-worker/ensayo-remoto.md#resultados-remotos-30-nov-2026)
+confirmó Workers, Hyperdrive y PostgreSQL/Supabase en el flujo sintético de
+despacho. La evidencia incluye sesiones reales de Supabase Auth, control por sede,
+revocación, contención de diez líneas, idempotencia y conciliación del inventario.
+
+**Recomendación**. Llevar PostgreSQL/Supabase como candidato preferente al diseño
+del núcleo transaccional y conservar el bloqueo por ubicación y producto en el LLD.
+El ADR sigue **PROPUESTO**. Quedan pendientes cuotas, presupuesto, medición de carga,
+Google/MFA y las verificaciones de fallo controlado y reversión en remoto.
 
 El aprovisionamiento de PROD, la contratación de planes, los cambios en otras
 aplicaciones y cualquier carga contra Google requieren autorización específica.
