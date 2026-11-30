@@ -19,6 +19,13 @@ CREATE TABLE permisos_http (
     PRIMARY KEY (actor, sede)
 );
 
+CREATE FUNCTION permiso_http_vigente(p_actor text, p_sede text)
+RETURNS boolean
+LANGUAGE sql SET search_path FROM CURRENT AS $$
+    SELECT vigente FROM permisos_http
+    WHERE actor = p_actor AND sede = p_sede FOR SHARE;
+$$;
+
 CREATE TABLE solicitudes_http (
     solicitud text PRIMARY KEY REFERENCES solicitudes_multilinea,
     sede text NOT NULL,

@@ -130,12 +130,12 @@ async function manejar(request, env, dependencias) {
   });
   try {
     return await sql.begin("isolation level read committed", async (tx) => {
-      await tx`SELECT set_config('search_path', ${env.PL003_SCHEMA + ", pg_catalog"}, true)`;
+      await tx`SELECT set_config('search_path', ${env.PL003_SCHEMA + ", pg_catalog, pg_temp"}, true)`;
       await tx`SELECT set_config('statement_timeout', '15s', true)`;
       const actor = await dependencias.buscarActor(tx, identidad);
       if (!actor) return error(401, "SESION_INVALIDA");
       const [permiso] = await tx`
-        SELECT vigente FROM permisos_http WHERE actor = ${actor} AND sede = ${sede} FOR SHARE
+        SELECT permiso_http_vigente(${actor}, ${sede}) AS vigente
       `;
       if (!permiso?.vigente) return error(403, "ACCESO_DENEGADO");
 
