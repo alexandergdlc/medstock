@@ -116,3 +116,39 @@ jobs:
           path: ${{ runner.temp }}/pl003-worker-jwt.log
           if-no-files-found: ignore
           retention-days: 7
+
+  paquete-worker:
+    name: Empaquetado del Worker de ensayo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    defaults:
+      run:
+        working-directory: docs/spikes/pl-003-worker
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Instalar el controlador de PostgreSQL
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validar el paquete con Wrangler
+        run: |
+          python3 preparar_config.py "$RUNNER_TEMP/wrangler-ensayo.json" --simulacion
+          npx --yes --package=wrangler@4.169.1 -- wrangler deploy \
+            --config "$RUNNER_TEMP/wrangler-ensayo.json" --dry-run --outdir "$RUNNER_TEMP/paquete-worker" \
+            2>&1 | tee "$RUNNER_TEMP/pl003-wrangler.log"
+      - name: Guardar el resultado de Wrangler
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pl003-wrangler
+          path: ${{ runner.temp }}/pl003-wrangler.log
+          if-no-files-found: ignore
+          retention-days: 7
