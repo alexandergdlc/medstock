@@ -2,7 +2,8 @@
 
 La API valida sesiones Supabase Auth firmadas con ES256. El emisor configurado
 determina las claves públicas de confianza. Tras verificar el JWT, el backend
-busca el sujeto y su vínculo activo en PostgreSQL. Los permisos salen de
+confirma con Supabase que la sesión sigue activa y busca el sujeto y su vínculo
+activo en PostgreSQL. Los permisos salen de
 `medstock.asignaciones_sede` y se consultan en cada petición.
 
 | Ruta | Respuesta con acceso |
@@ -29,7 +30,8 @@ se basan en la [matriz de actores](../specs/analisis/02-negocio/04-interesados-a
    `HYPERDRIVE`. Conserva `medstock` como esquema privado.
 3. Para comprobar en local, copia `apps/api/wrangler.jsonc` a
    `apps/api/wrangler.local.jsonc`. Agrega `MEDSTOCK_AUTH_ISSUER` a `vars`
-   con el emisor HTTPS del proyecto de ensayo terminado en `/auth/v1`.
+   con el emisor HTTPS del proyecto de ensayo terminado en `/auth/v1` y
+   `MEDSTOCK_AUTH_PUBLIC_KEY` con la clave publicable de ese mismo proyecto.
    Agrega un binding Hyperdrive `HYPERDRIVE` con conexión local según la
    documentación de Cloudflare. Guarda la cadena de conexión en configuración
    local ignorada por Git. Ejecuta
@@ -43,6 +45,31 @@ se basan en la [matriz de actores](../specs/analisis/02-negocio/04-interesados-a
 [Hyperdrive local](https://developers.cloudflare.com/hyperdrive/configuration/local-development/) ·
 [Caché de Hyperdrive](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)
 
+## Iniciar y cerrar sesión desde la web
+
+Copia `apps/web/.env.example` como `apps/web/.env.local` y completa la URL
+HTTPS del proyecto Supabase y su clave publicable `sb_publishable_…`. Usa
+los valores del mismo entorno que el Worker. Las variables `VITE_` forman
+parte del código que recibe el navegador. Usa únicamente una clave
+publicable en ese archivo. Carga la configuración antes de compilar la web
+para el entorno que vas a probar.
+
+Inicia la web con `npm run dev:web` y el Worker con el comando del paso 3.
+En la web, ingresa con un usuario del entorno de ensayo. **Mi acceso** muestra
+las asignaciones que devolvió MedStock. Para comprobar el cierre,
+pulsa **Cerrar sesión** y confirma que la pantalla vuelva al formulario.
+El frontend conserva tokens en memoria durante la visita. Al recargar se
+requiere iniciar sesión otra vez.
+
+El Worker confirma el estado de la sesión mediante `/auth/v1/user`
+después de la validación criptográfica. Si el proveedor informa que la
+sesión terminó, el mismo JWT recibe `401`. Si el proveedor falla, la API
+responde `503` y no consulta datos protegidos. El fallo del cierre remoto
+se informa en la pantalla.
+
+[Sesiones de Supabase](https://supabase.com/docs/guides/auth/sessions) ·
+[Validación de la sesión con el proveedor](https://supabase.com/docs/guides/auth/server-side/advanced-guide)
+
 ## Evidencia y alcance
 
 La CI prueba JWT ES256 con llaves efímeras y PostgreSQL desechable con rol
@@ -50,8 +77,8 @@ SQL de lectura. Comprueba sesión válida, sin vínculo, rol ajeno, sede ajena,
 firma, emisor, audiencia, expiración y revocación de la asignación con el mismo
 token. Prueba también que el rol SQL del API carece de permiso de escritura.
 
-La prueba con un nuevo login de Supabase en las rutas de la aplicación,
-el cierre de sesión del proveedor, la administración auditada de permisos y
-la configuración completa de la red de custodia quedan para los siguientes
-incrementos de PL-006. La [prueba remota PL-003](spikes/pl-003-worker/ensayo-remoto.md)
+La prueba de cierre simula al proveedor para comprobar que un JWT aún vigente
+se rechaza después de cerrar su sesión. Queda pendiente repetir el recorrido
+contra un proyecto Supabase de ensayo. La administración auditada de permisos y
+la configuración completa de la red de custodia se implementarán en PL-006. La [prueba remota PL-003](spikes/pl-003-worker/ensayo-remoto.md)
 aporta evidencia del proveedor para el Worker de ensayo.

@@ -1,34 +1,86 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createClient, type Session } from "@supabase/supabase-js";
+import { Acceso, SesionActiva } from "./sesion";
+import "./estilos.css";
+
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const clave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const supabase = url && /^https:\/\/[^/]+$/.test(url) && clave?.startsWith("sb_publishable_")
+  ? createClient(url, clave, { auth: { persistSession: false, detectSessionInUrl: false } })
+  : null;
 
 function Aplicacion() {
-  const [estado, setEstado] = useState("Consultando la API…");
+  const [sesion, setSesion] = useState<Session | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [cerrando, setCerrando] = useState(false);
+  const [estadoApi, setEstadoApi] = useState("Consultando la API…");
 
   useEffect(() => {
-    const controlador = new AbortController();
-
-    async function consultar() {
-      try {
-        const respuesta = await fetch("/api/health", { signal: controlador.signal });
-        if (!respuesta.ok) throw new Error("API no disponible");
-        const datos = await respuesta.json();
-        if (datos.servicio !== "medstock-api" || datos.estado !== "ok") {
-          throw new Error("Respuesta de salud inesperada");
-        }
-        setEstado("API disponible");
-      } catch {
-        if (!controlador.signal.aborted) setEstado("API no disponible");
-      }
+    if (!supabase) {
+      const control = new AbortController();
+      fetch("/api/health", { signal: control.signal }).then(
+        (respuesta) => {
+          if (!control.signal.aborted) {
+            setEstadoApi(respuesta.ok ? "API disponible" : "API no disponible");
+          }
+        },
+        () => { if (!control.signal.aborted) setEstadoApi("API no disponible"); },
+      );
+      return () => control.abort();
     }
-
-    void consultar();
-    return () => controlador.abort();
+    const { data } = supabase.auth.onAuthStateChange((_evento, actual) => setSesion(actual));
+    return () => data.subscription.unsubscribe();
   }, []);
+
+  async function cerrar() {
+    if (!supabase) return;
+    setCerrando(true);
+    setAviso("");
+    try {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      setAviso(error
+        ? "Se cerró el acceso en esta pantalla. No se pudo confirmar el cierre en Supabase."
+        : "Sesión cerrada.");
+    } catch {
+      setAviso("Se cerró el acceso en esta pantalla. No se pudo confirmar el cierre en Supabase.");
+    } finally {
+      setSesion(null);
+      setCerrando(false);
+    }
+  }
 
   return (
     <>
-      <h1>MedStock</h1>
-      <p role="status">{estado}</p>
+      <header className="barra">
+        <a className="marca" href="/" aria-label="Inicio de MedStock">
+          <span className="marca-icono" aria-hidden="true">+</span>
+          MedStock
+        </a>
+        {sesion && <button className="salir" type="button" disabled={cerrando} onClick={() => void cerrar()}>
+          {cerrando ? "Cerrando sesión…" : "Cerrar sesión"}
+        </button>}
+      </header>
+      {sesion
+        ? <SesionActiva sesion={sesion} cerrando={cerrando} />
+        : <div className="entrada">
+            <section className="presentacion" aria-labelledby="titulo">
+              <h1 id="titulo">Inventario<br />por sede</h1>
+              <p>Consulta las ubicaciones habilitadas para tu cuenta de trabajo.</p>
+            </section>
+            <section className="acceso" aria-labelledby="acceso">
+              <h2 id="acceso">Iniciar sesión</h2>
+              {aviso && <p role="status">{aviso}</p>}
+              {supabase
+                ? <Acceso autenticar={async (email, password) => {
+                    const { error } = await supabase.auth.signInWithPassword({ email, password });
+                    return error?.status === 400 || error?.status === 401
+                      ? "Revisa el correo y la contraseña."
+                      : error ? "El servicio de inicio de sesión no está disponible." : "";
+                  }} />
+                : <><p>El acceso requiere configurar Supabase en este entorno.</p><p role="status">{estadoApi}</p></>}
+            </section>
+          </div>}
     </>
   );
 }
