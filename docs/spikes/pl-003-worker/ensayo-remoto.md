@@ -48,9 +48,7 @@ revocación del proveedor pertenecen al piloto remoto de identidad.
    cada comprobación.
 
 El checklist corresponde a un ensayo acotado de PL-003. La preproducción
-integral de MedStock figura en PL-016. El ensayo remoto queda pendiente de
-un destino aislado y accesible con Hyperdrive, PostgreSQL, identidad y costo
-confirmados.
+integral de MedStock figura en PL-016. La ejecución remota con datos sintéticos se registra en los resultados del 30 de noviembre.
 
 - [Cloudflare · conexión de Postgres.js mediante Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/postgres-js/)
 - [Supabase · claves de firma JWT](https://supabase.com/docs/guides/auth/signing-keys)
@@ -81,3 +79,37 @@ nombre `medstock-pl003-ensayo` y conserva deshabilitadas las URLs públicas.
 Para probar la API remota todavía hay que habilitar el acceso privado acordado
 y ejecutar los casos con sesiones reales. El resultado de la publicación y
 la comprobación de reversión se registrarán en el ambiente de ensayo.
+
+## Resultados remotos (30 nov 2026)
+
+El operador ejecutó el ensayo en Cloudflare Workers con Hyperdrive y Supabase
+PostgreSQL 17.12 y sesiones JWT ES256 de Supabase Auth. El procedimiento indicó
+`Verify full` y caché desactivada en Hyperdrive. Registrar una captura de estos
+ajustes queda pendiente. Cloudflare Access bloqueó la petición sin credenciales
+con HTTP 403. El acceso autenticado usó el subdominio de ensayo.
+
+La [publicación manual n.º 1](https://github.com/alexandergdlc/medstock/actions/runs/46370681864)
+terminó correctamente. Commit publicado `3430f9a45079eaf31c42b1bff0ecde22fb2748a5`.
+Versión del Worker en Cloudflare `0bef16b0-f016-4bbc-8c31-4bf24d324e0d`.
+
+| Comprobación | Resultado observado |
+|---|---|
+| Identidad y sede | Sin JWT de MedStock, HTTP 401. Farmacia A en sede propia, HTTP 404 para la clave inexistente. Otra sede, HTTP 403. |
+| Contención por stock | `sol-10` confirmó con HTTP 201. `sol-10-b` recibió HTTP 409 por stock insuficiente. |
+| Idempotencia | La consulta por clave recuperó la constancia. El reintento devolvió la misma constancia y un cambio de cantidades con esa clave recibió HTTP 409. |
+| Conciliación | Un documento, un evento de auditoría, 20 asignaciones FEFO, 30 unidades entregadas y 30 restantes. Los diez lotes próximos quedaron en cero y los diez posteriores en tres unidades cada uno. |
+| Revocación | La API devolvió HTTP 403 con el mismo JWT vigente después de revocar el permiso de Farmacia A. |
+
+El primer ensayo de escritura no dejó documentos, operaciones ni asignaciones.
+Con el rol del Worker, la ejecución del trigger diferido reprodujo SQLSTATE
+`42501` al leer `control_ensayo`. Después de aplicar `SECURITY DEFINER` a
+`ensayo_fallar_al_confirmar()`, la prueba con `SET CONSTRAINTS ... IMMEDIATE`
+y `ROLLBACK` terminó con código 0. El ensayo concurrente posterior confirmó y
+concilió los datos. La [semilla](preparar_datos_remotos.sql) incorpora la corrección
+y conserva restringido el acceso directo a la tabla de control.
+
+El fallo inducido de negocio antes del commit y la recuperación bajo concurrencia
+se cubrieron en el [ensayo HTTP local](README.md). Quedan pendientes una inyección
+controlada de fallo a través del Worker remoto y la verificación de reversión de
+una versión desplegada. La medición de carga, cuotas y presupuesto pertenece a
+la validación posterior de la arquitectura.
