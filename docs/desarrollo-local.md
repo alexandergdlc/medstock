@@ -20,8 +20,8 @@ la API desde PowerShell:
 Invoke-RestMethod http://127.0.0.1:8787/api/health
 ```
 
-El endpoint indica que el Worker responde. El acceso a la base de datos se
-incorpora en PL-006. Vite reenvía `/api` al Worker local durante el desarrollo.
+El endpoint indica que el Worker responde. Para probar las rutas protegidas con PostgreSQL, consulta
+[acceso por sede](acceso-por-sede.md). Vite reenvía `/api` al Worker local durante el desarrollo.
 `npm run build` genera archivos web en `apps/web/dist/` y empaqueta el Worker
 en `apps/api/dist/` mediante una simulación de despliegue.
 

@@ -9,7 +9,12 @@
     "check": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "24.19.4",
     "typescript": "5.9.3",
     "wrangler": "4.169.1"
+  },
+  "dependencies": {
+    "jose": "6.2.18",
+    "postgres": "3.4.8"
   }
 }

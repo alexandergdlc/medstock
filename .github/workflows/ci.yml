@@ -214,7 +214,7 @@ jobs:
             psql -X -w -f db/seeds/qa.sql
           done
           versiones=$(psql -XAtw -v ON_ERROR_STOP=1 -c 'SELECT version FROM medstock.migraciones ORDER BY version;')
-          test "$versiones" = 1
+          test "$versiones" = "$(printf '1\n2')"
           ubicaciones=$(psql -XAtw -v ON_ERROR_STOP=1 -c "
             SELECT string_agg(s.id, ',' ORDER BY s.id)
             FROM medstock.sedes AS s
@@ -222,3 +222,16 @@ jobs:
             WHERE s.activa AND u.activa AND s.zona_horaria = 'America/Lima'
               AND u.id = 'farmacia-principal';")
           test "$ubicaciones" = 'sede-01,sede-02,sede-03'
+      - name: Probar sesiones firmadas y permisos por sede
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGDATABASE: medstock_qa
+          PGUSER: postgres
+          PGPASSWORD: postgres-ci-fixture
+          MEDSTOCK_TEST_ADMIN_URL: postgresql://postgres:postgres-ci-fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/medstock_qa
+          MEDSTOCK_TEST_API_URL: postgresql://medstock_api_qa:lectura-fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/medstock_qa
+        run: |
+          psql -X -w -v ON_ERROR_STOP=1 -c "CREATE ROLE medstock_api_qa LOGIN PASSWORD 'lectura-fixture';"
+          psql -X -w -v rol_api=medstock_api_qa -f db/roles/lectura-api.sql
+          node --test apps/api/tests/acceso.integration.test.mjs

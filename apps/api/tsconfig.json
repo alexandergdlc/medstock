@@ -7,9 +7,10 @@
       "ES2022",
       "WebWorker"
     ],
-    "types": [],
+    "types": ["node"],
     "strict": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src"
