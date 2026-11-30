@@ -54,12 +54,15 @@ parte del código que recibe el navegador. Usa únicamente una clave
 publicable en ese archivo. Carga la configuración antes de compilar la web
 para el entorno que vas a probar.
 
-Inicia la web con `npm run dev:web` y el Worker con el comando del paso 3.
-En la web, ingresa con un usuario del entorno de ensayo. **Mi acceso** muestra
-las asignaciones que devolvió MedStock. Para comprobar el cierre,
-pulsa **Cerrar sesión** y confirma que la pantalla vuelva al formulario.
-El frontend conserva tokens en memoria durante la visita. Al recargar se
-requiere iniciar sesión otra vez.
+Sigue la [configuración de Google para ensayo](acceso-google.md) y abre la web
+en `http://127.0.0.1:5173`. Pulsa **Continuar con Google**. **Mi acceso**
+muestra las asignaciones que devolvió MedStock. Al pulsar **Cerrar sesión**,
+la aplicación vuelve a la pantalla de acceso.
+
+La sesión permanece en memoria. Durante el retorno de Google la pestaña
+conserva temporalmente los datos de verificación de PKCE. Al recargar la
+aplicación después de entrar, se requiere iniciar sesión otra vez.
+
 
 El Worker confirma el estado de la sesión mediante `/auth/v1/user`
 después de la validación criptográfica. Si el proveedor informa que la
@@ -79,6 +82,6 @@ token. Prueba también que el rol SQL del API carece de permiso de escritura.
 
 La prueba de cierre simula al proveedor para comprobar que un JWT aún vigente
 se rechaza después de cerrar su sesión. Queda pendiente repetir el recorrido
-contra un proyecto Supabase de ensayo. La administración auditada de permisos y
+contra un proyecto Supabase de ensayo con el proveedor Google habilitado. La administración auditada de permisos y
 la configuración completa de la red de custodia se implementarán en PL-006. La [prueba remota PL-003](spikes/pl-003-worker/ensayo-remoto.md)
 aporta evidencia del proveedor para el Worker de ensayo.

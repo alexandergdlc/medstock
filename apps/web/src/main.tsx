@@ -1,18 +1,35 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient, type Session } from "@supabase/supabase-js";
-import { Acceso, SesionActiva } from "./sesion";
+import { SesionActiva } from "./sesion";
+import { almacenamientoOAuth, claveAlmacenamiento, completarOAuth, rutaOAuth } from "./oauth";
 import "./estilos.css";
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const clave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 const supabase = url && /^https:\/\/[^/]+$/.test(url) && clave?.startsWith("sb_publishable_")
-  ? createClient(url, clave, { auth: { persistSession: false, detectSessionInUrl: false } })
+  ? createClient(url, clave, {
+      auth: {
+        flowType: "pkce",
+        detectSessionInUrl: false,
+        storageKey: claveAlmacenamiento,
+        storage: almacenamientoOAuth(window.sessionStorage),
+      },
+    })
   : null;
+
+const regreso = new URL(window.location.href);
+const esRetornoOAuth = regreso.pathname === rutaOAuth;
+const sesionOAuth = supabase && esRetornoOAuth
+  ? completarOAuth(supabase.auth, regreso).finally(() => window.history.replaceState(null, "", "/"))
+  : null;
+if (esRetornoOAuth && !sesionOAuth) window.history.replaceState(null, "", "/");
 
 function Aplicacion() {
   const [sesion, setSesion] = useState<Session | null>(null);
   const [aviso, setAviso] = useState("");
+  const [error, setError] = useState("");
+  const [abriendo, setAbriendo] = useState(Boolean(sesionOAuth));
   const [cerrando, setCerrando] = useState(false);
   const [estadoApi, setEstadoApi] = useState("Consultando la API…");
 
@@ -30,8 +47,38 @@ function Aplicacion() {
       return () => control.abort();
     }
     const { data } = supabase.auth.onAuthStateChange((_evento, actual) => setSesion(actual));
-    return () => data.subscription.unsubscribe();
+    let activo = true;
+    void sesionOAuth?.then((mensaje) => {
+      if (activo) {
+        setError(mensaje);
+        setAbriendo(false);
+      }
+    });
+    return () => {
+      activo = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
+
+  async function abrirGoogle() {
+    if (!supabase || abriendo) return;
+    setAviso("");
+    setError("");
+    setAbriendo(true);
+    try {
+      const { data, error: fallo } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL(rutaOAuth, window.location.origin).href,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (fallo || !data.url) throw new Error("Google no disponible");
+    } catch {
+      setError("No se pudo abrir el acceso con Google. Inténtalo de nuevo.");
+      setAbriendo(false);
+    }
+  }
 
   async function cerrar() {
     if (!supabase) return;
@@ -71,13 +118,11 @@ function Aplicacion() {
             <section className="acceso" aria-labelledby="acceso">
               <h2 id="acceso">Iniciar sesión</h2>
               {aviso && <p role="status">{aviso}</p>}
+              {error && <p role="alert">{error}</p>}
               {supabase
-                ? <Acceso autenticar={async (email, password) => {
-                    const { error } = await supabase.auth.signInWithPassword({ email, password });
-                    return error?.status === 400 || error?.status === 401
-                      ? "Revisa el correo y la contraseña."
-                      : error ? "El servicio de inicio de sesión no está disponible." : "";
-                  }} />
+                ? <button className="principal" type="button" disabled={abriendo} onClick={() => void abrirGoogle()}>
+                    {abriendo ? "Conectando con Google…" : "Continuar con Google"}
+                  </button>
                 : <><p>El acceso requiere configurar Supabase en este entorno.</p><p role="status">{estadoApi}</p></>}
             </section>
           </div>}
