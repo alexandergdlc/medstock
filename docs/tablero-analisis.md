@@ -65,3 +65,17 @@ Orden: revisar paquete → K-01/02/04 → K-03 (HLD y ADR) → LLD → implement
 
 La especificación está incorporada; K-17 no está terminada por integrar este PR.
 Su implementación viene después del flujo básico y sus guías. No reemplaza K-01 a K-16.
+
+## Corte vigente — 15 de noviembre de 2026
+
+PR #9/#10 integrados. Las secciones anteriores se conservan como historia; no describen
+trabajo de implementación ya terminado. Estado de ejecución actual y responsable en
+[plan-entrega-tareas.json](plan-entrega-tareas.json), con vista inicial en
+[cronograma](plan-entrega-2026-12-04.md). PL-001 En revisión; PL-002 Preparado;
+PL-003 a PL-021 Pendiente. WIP iniciado: 1. No hay implementación iniciada ni nueva
+vista GitHub Projects. Los K-01–K-17 mantienen su significado de evidencia final,
+no se marcan como terminados por integrar documentos.
+
+La [auditoría](auditoria-2026-11-15.md) registra el commit inspeccionado y brechas.
+Actualizar JSON, vista y registro de evidencia en cada avance; no mover estados
+solo por llegar la fecha. Revisión diaria durante el plan acelerado.

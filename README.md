@@ -8,8 +8,15 @@ Spec Kit y Codex, y gestión del flujo con Kanban.
 
 ## Estado actual
 
+Corte de auditoría: **15 de noviembre de 2026**. Entrega objetivo: **4 de diciembre de
+2026**. Main contiene análisis, no aplicación implementada. Consultar el
+[plan basado en auditoría](docs/plan-entrega-2026-12-04.md), su
+[matriz de tareas](docs/plan-entrega-tareas.json) y el
+[informe de brechas](docs/auditoria-2026-11-15.md).
+
+
 Análisis ampliado para revisión académica, con Spec Kit configurado. Incluye
-30 documentos numerados de análisis y una guía de interoperabilidad; 69 requisitos
+31 documentos numerados de análisis y una guía de interoperabilidad; 69 requisitos
 funcionales, 27 requisitos de calidad, 46 reglas de negocio, 21 casos de uso y
 95 criterios/escenarios de aceptación, complementados por 10 verificaciones AM. La aplicación y las pruebas de carga
 todavía no están implementadas.
@@ -42,7 +49,9 @@ clínicas y la dispensación clínica completa no forman parte de la primera ver
 ## Base tecnológica propuesta
 
 TypeScript, React, Vite, Tailwind CSS, Hono, Zod, SQL y Drizzle. Cloudflare es la
-plataforma prioritaria; Workers y D1 son candidatos iniciales. Los límites gratuitos,
+plataforma prioritaria; Workers y D1 fueron candidatos iniciales. La actualización
+del 15 de noviembre prioriza evaluar PostgreSQL/Supabase y Google vía proveedor,
+sin decisión definitiva ni cambios de infraestructura; ver [ADR propuesto](docs/adr/0001-orientacion-stack-y-entornos.md). Los límites gratuitos,
 la transacción de despacho y el rendimiento se validarán antes de cerrar decisiones.
 Durable Objects, KV, R2 y Workers AI son opcionales y requieren justificación.
 

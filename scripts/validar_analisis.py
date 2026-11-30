@@ -1,11 +1,13 @@
 """Verifica referencias documentales y estructura de los modelos, no la aplicación."""
 from pathlib import Path
 import re
+import json
+from datetime import date
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 root = Path(__file__).resolve().parents[1]
 a = root / 'specs/analisis'
-files = list(a.rglob('*.md')) + list((root/'docs').glob('*.md')) + [root/'README.md', root/'specs/001-trazabilidad-inventario/spec.md']
+files = list(a.rglob('*.md')) + list((root/'docs').rglob('*.md')) + [root/'README.md', root/'specs/001-trazabilidad-inventario/spec.md']
 errors=[]; links=0
 for p in files:
     s=p.read_text()
@@ -77,8 +79,40 @@ for i in range(1,18):
     matrix=(a/'06-calidad-y-validacion/24-matriz-criterios-evaluacion.md').read_text()
     row=next((l for l in matrix.splitlines() if l.startswith(f'| EV-{i:02} |')), '')
     if f'E-{i:02} / K-{i:02}' not in row: errors.append(f'EV-{i:02}: sin evidencia/tarea')
+# El plan de entrega debe conservar cobertura y dependencias realizables.
+plan_path = root/'docs/plan-entrega-tareas.json'
+if plan_path.exists():
+    plan = json.loads(plan_path.read_text())
+    tasks = plan['tareas']; by_id = {t['id']: t for t in tasks}
+    if len(tasks) != len(by_id): errors.append('PL: identificadores duplicados')
+    rf_assignments = [ref for t in tasks for ref in t['requisitos']]
+    if set(rf_assignments) != set(rf) or len(rf_assignments) != len(set(rf_assignments)):
+        errors.append('PL: cada RF debe tener exactamente un paquete de entrega')
+    if {ref for t in tasks for ref in t['criterios']} != {f'EV-{i:02}' for i in range(1,18)}:
+        errors.append('PL: cobertura de criterios incompleta')
+    daily = {}
+    for t in tasks:
+        if not t['responsable'] or not t['cierre'] or not t['evidencia']:
+            errors.append(f"{t['id']}: faltan responsable, cierre o evidencia")
+        start, end = date.fromisoformat(t['inicio']), date.fromisoformat(t['fin'])
+        if start > end or end > date.fromisoformat(plan['fecha_entrega']):
+            errors.append(f"{t['id']}: fechas inválidas")
+        if sum(t['distribucion_horas'].values()) != t['horas_estimadas']:
+            errors.append(f"{t['id']}: distribución no coincide con esfuerzo")
+        for day,hours in t['distribucion_horas'].items():
+            if not start <= date.fromisoformat(day) <= end or hours <= 0:
+                errors.append(f"{t['id']}: asignación fuera de intervalo")
+            daily[day] = daily.get(day,0)+hours
+        for dep in t['dependencias']:
+            if dep not in by_id or dep >= t['id']:
+                errors.append(f"{t['id']}: dependencia inválida o ciclo")
+            elif by_id[dep]['fin'] > t['inicio']:
+                errors.append(f"{t['id']}: inicia antes de completar dependencia")
+    if any(h>8 for h in daily.values()): errors.append('PL: sobrecarga base mayor de 8h/día')
 if errors:raise SystemExit('\n'.join(errors))
 print(f'OK: {len(files)} MD revisados; {links} enlaces locales; 69 RF, 46 RN, 21 CU, 95 CA; 14 BPMN con referencias y carriles coherentes.')
 print('No valida esquema BPMN XSD ni certifica semántica de negocio o pruebas de aplicación.')
 
 print('OK: 17 EV, 17 evidencias, 17 tareas, 10 AM y 27 RNF definidos y referenciados.')
+
+if plan_path.exists(): print(f'OK: {len(tasks)} PL; cobertura 69 RF/17 EV, dependencias, fechas y distribución <=8h/día.')

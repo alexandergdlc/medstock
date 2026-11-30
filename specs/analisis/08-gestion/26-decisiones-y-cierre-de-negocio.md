@@ -46,7 +46,7 @@ mantienen los validadores de PP y PN.
 | PN-005 | CP-01/VD-01 retenidos como plan candidato | Presupuesto, entorno y aprobación de prueba remota; 1500 VU no sustituye meta 2000 sin docente |
 | PN-006 | Restauración coherente y referencia independiente obligatorias | Retención, RPO/RTO de producción y ubicación confiable; spike de restauración antes de operar |
 | PN-007 | Sin cierre externo | No hay profesional/organización validados; impide alegar aptitud sanitaria real |
-| PN-008 | Rúbrica incorporada literalmente en 24 | Fecha de entrega y detalle docente de diagramas/puntajes no proporcionados |
+| PN-008 | Rúbrica incorporada en 24; actualización del 15 nov confirma entrega 4 dic | Hora límite y detalle docente de diagramas/puntajes no proporcionados |
 | PN-009 | Frontera transaccional: saldo+documento+auditoría juntos, una fuente de verdad | Elección de motor y prueba de concurrencia/fallos antes de implementar despacho |
 
 No se marca PN completo cuando solo se resolvió su perfil académico. El [registro

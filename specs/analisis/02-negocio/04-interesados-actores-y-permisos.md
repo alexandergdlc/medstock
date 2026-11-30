@@ -9,7 +9,7 @@
 | Interesado | Interés | Participación disponible |
 |---|---|---|
 | Alexander | Definir y desarrollar el producto | Propietario confirmado; revisión de decisiones |
-| Docente IS-488 | Evidencia de requisitos, drivers y decisiones | Sílabo disponible; rúbrica específica pendiente |
+| Docente IS-488 | Evidencia de requisitos, drivers y decisiones | Sílabo y rúbrica documentada en 24; aclaraciones docentes pendientes |
 | Dirección de cadena | Visibilidad y control transversal | Rol objetivo; representante real por identificar |
 | Responsable farmacéutico | Elegibilidad y supervisión | Validación de políticas pendiente |
 | Operadores y solicitantes | Flujo comprensible y rápido | Perfiles propuestos; no entrevistados |
@@ -82,3 +82,7 @@ entre ubicaciones mediante traslados (RF-020 a RF-023). El operador de origen
 expide y el receptor de destino confirma; no se da permiso central a toda farmacia.
 La autorización automática está deshabilitada inicialmente. La separación obligatoria
 de usuarios para ajustes/bajas no se extiende sin decisión a toda solicitud ordinaria.
+
+## Dirección de diseño de identidad — 2026-11-15
+
+La [actualización 30](../08-gestion/30-actualizacion-y-plan-de-entrega.md) mantiene esta matriz como base. Google/identidad de proveedor no concede rol ni sede; ocho perfiles de matriz y responsabilidad de receptor se revisan en LLD. La autenticación concreta y MFA son propuestas, no configuración existente.
