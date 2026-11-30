@@ -6,6 +6,9 @@ en loopback durante la reproducción. Los tokens ES256 y el servidor de
 claves se generan para la prueba. Las claves privadas, los tokens y la
 conexión local se mantienen fuera del repositorio.
 
+Para configurar el destino por tu cuenta, sigue la
+[guía paso a paso de Cloudflare y Supabase](configuracion-manual.md).
+
 ## Recursos del ensayo
 
 | Recurso | Configuración requerida |
