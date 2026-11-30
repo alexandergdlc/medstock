@@ -3,8 +3,8 @@
 ## Contexto
 
 Leer primero `README.md` y `.specify/memory/constitution.md`. El propietario es
-Alexander. La fase actual es preparación y análisis, sin autorización implícita
-para desplegar infraestructura o implementar la aplicación.
+Alexander. La fase actual combina diseño técnico y ensayos locales. Ejecutar
+la implementación o el despliegue según el alcance autorizado de cada tarea.
 
 ## Especificaciones
 
@@ -38,3 +38,15 @@ Usar las skills oficiales desde Codex. `specify` prepara el proyecto, mientras q
 la versión de Spec Kit, registrar versión, origen e impacto en un PR específico.
 La skill `speckit-analyze` compara spec, plan y tasks: no sustituye la revisión del
 análisis de negocio cuando esos documentos técnicos todavía no existen.
+
+## Skills para desarrollo
+
+- Consultar la [guía de skills y sus fuentes](docs/skills-desarrollo.md). Aplicar
+  `frontend-design` al diseño de una pantalla operativa y `playwright-cli` a su
+  comprobación en navegador.
+- Usar `workers-development` para ensayos locales y `workers-best-practices` para
+  revisar Workers. Elegir `wrangler` o `cf-cli` según la configuración del proyecto.
+  Aplicar `supabase-postgres-best-practices` a los cambios SQL y `supabase` al
+  integrar servicios de ese proveedor.
+- Usar `gh-fix-ci` para diagnosticar checks fallidos en GitHub Actions. Registrar
+  resultados de pruebas junto al commit y los casos verificados.
