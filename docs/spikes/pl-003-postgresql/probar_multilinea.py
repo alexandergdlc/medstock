@@ -1,4 +1,4 @@
-"""Comprobaciones adicionales de CU-008 con una solicitud de diez líneas."""
+"""Comprobaciones adicionales de CU-008 con solicitudes de diez líneas."""
 
 import json
 from pathlib import Path
@@ -8,8 +8,9 @@ SCRIPT = Path(__file__).with_name("despacho_multilinea.sql")
 SNAPSHOT = """
 SELECT jsonb_build_object(
     'stock', (SELECT jsonb_object_agg(id, saldo) FROM lotes WHERE id LIKE 'producto-%'),
-    'entregadas', (SELECT jsonb_object_agg(numero, entregadas)
-                  FROM lineas_solicitud_multilinea WHERE solicitud = 'sol-10'),
+    'entregadas', (SELECT jsonb_object_agg(solicitud, por_linea)
+                  FROM (SELECT solicitud, jsonb_object_agg(numero, entregadas) AS por_linea
+                        FROM lineas_solicitud_multilinea GROUP BY solicitud) AS saldos),
     'documentos', (SELECT coalesce(jsonb_object_agg(clave, to_jsonb(d) - 'clave'), '{}')
                    FROM despachos_multilinea AS d),
     'asignaciones', (SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY linea, orden), '[]')
@@ -20,10 +21,11 @@ SELECT jsonb_build_object(
 """
 
 
-def probar_multilinea(ejecutar, leer_json, verificar, mostrar):
+def probar_multilinea(ejecutar, leer_json, competir, verificar, mostrar):
     ejecutar(SCRIPT.read_text(encoding="utf-8"))
     inicial = leer_json(SNAPSHOT)
     destino = "SELECT despachar_multilinea('op-10', 'sol-10', array_fill(3, ARRAY[10]));"
+    contraria = "SELECT despachar_multilinea('op-10-b', 'sol-10-b', array_fill(3, ARRAY[9]) || 4);"
     verboso = "\\set VERBOSITY verbose\n"
 
     # La falta de stock corresponde a la última línea. Las nueve anteriores
@@ -49,7 +51,10 @@ def probar_multilinea(ejecutar, leer_json, verificar, mostrar):
             saldos_esperados[lote] = saldo
     esperado = {
         "stock": saldos_esperados,
-        "entregadas": {str(linea): 3 for linea in range(1, 11)},
+        "entregadas": {
+            "sol-10": {str(linea): 3 for linea in range(1, 11)},
+            "sol-10-b": {str(linea): 0 for linea in range(1, 11)},
+        },
         "documentos": {"op-10": {"solicitud": "sol-10", "unidades_por_linea": [3] * 10}},
         "asignaciones": lotes_esperados,
         "auditoria": {"op-10": "despacho_confirmado"},
@@ -64,7 +69,16 @@ def probar_multilinea(ejecutar, leer_json, verificar, mostrar):
     verificar(leer_json(SNAPSHOT), inicial, "rollback del documento y sus diez líneas")
     mostrar("Diez líneas con fallo previo al COMMIT", {"sqlstate": "22012", "rollback_completo": True})
 
-    verificar(ejecutar(destino), ["op-10"], "confirmación con la misma clave tras el fallo")
+    resultado_a, resultado_b = competir(
+        destino, contraria, "diez líneas",
+        error_segunda="P0001: stock insuficiente para producto-01",
+    )
+    verificar(resultado_a, ["op-10"], "A confirma con la misma clave tras el fallo")
+    verificar(resultado_b, [], "B no confirma el documento")
+    mostrar("Competencia multilínea", {
+        "solicitudes": 2, "documento_confirmado": "op-10", "linea_rechazada_b": 10,
+        "stock_disponible_producto_01": 3, "cantidad_solicitada_b": 4,
+    })
     verificar(leer_json(SNAPSHOT), esperado, "conciliación FEFO del despacho de diez líneas")
     verificar(ejecutar(destino), ["op-10"], "reintento con el mismo contenido")
     ejecutar(

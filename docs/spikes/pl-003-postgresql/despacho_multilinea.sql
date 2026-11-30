@@ -125,9 +125,18 @@ CROSS JOIN (
 ) AS semilla(serie, vence, recibido, saldo)
 WHERE a.producto LIKE 'producto-%' AND a.producto <> 'producto-ficticio';
 
-INSERT INTO solicitudes_multilinea VALUES ('sol-10', 'farmacia-ensayo');
+INSERT INTO solicitudes_multilinea VALUES
+    ('sol-10', 'farmacia-ensayo'),
+    ('sol-10-b', 'farmacia-ensayo');
 INSERT INTO lineas_solicitud_multilinea (solicitud, numero, producto, autorizadas)
 SELECT 'sol-10', n, 'producto-' || lpad(n::text, 2, '0'), 3
+FROM generate_series(1, 10) AS n;
+
+-- El orden de entrada de B es inverso. Sus primeras nueve líneas solicitan 3
+-- unidades; la décima solicita 4 del producto-01.
+INSERT INTO lineas_solicitud_multilinea (solicitud, numero, producto, autorizadas)
+SELECT 'sol-10-b', n, 'producto-' || lpad((11 - n)::text, 2, '0'),
+       CASE WHEN n = 10 THEN 4 ELSE 3 END
 FROM generate_series(1, 10) AS n;
 
 COMMIT;

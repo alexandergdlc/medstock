@@ -71,12 +71,52 @@ def probar(contenedor):
             time.sleep(0.05)
         raise AssertionError(f"No se observó {nombre}")
 
+    def competir(primera, segunda, escenario, *, error_segunda=None):
+        sesion_a, sesion_b = f"{schema}_a", f"{schema}_b"
+        with ThreadPoolExecutor(max_workers=1) as paralelo:
+            with subprocess.Popen(psql, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, text=True, encoding="utf-8") as escritor_a:
+                escritor_a.stdin.write(sesion(f'''
+                    SET application_name = '{sesion_a}';
+                    BEGIN ISOLATION LEVEL READ COMMITTED;
+                    {primera}
+                    SELECT 'a preparada';
+                '''))
+                escritor_a.stdin.flush()
+                esperar(f'''
+                    SELECT EXISTS (
+                        SELECT 1 FROM pg_stat_activity
+                        WHERE application_name = '{sesion_a}' AND state = 'idle in transaction'
+                          AND query LIKE 'SELECT ''a preparada''%'
+                    );
+                ''', f"A en espera de COMMIT ({escenario})")
+                escritor_b = paralelo.submit(
+                    tocar_stock,
+                    f"SET application_name = '{sesion_b}'; BEGIN ISOLATION LEVEL READ COMMITTED;\n"
+                    + "\\set VERBOSITY verbose\n" + f"{segunda} COMMIT;",
+                    error=error_segunda,
+                )
+                esperar(f'''
+                    SELECT EXISTS (
+                        SELECT 1 FROM pg_stat_activity AS bloqueada
+                        JOIN pg_stat_activity AS bloqueante
+                          ON bloqueante.pid = ANY(pg_blocking_pids(bloqueada.pid))
+                        WHERE bloqueada.application_name = '{sesion_b}'
+                          AND bloqueante.application_name = '{sesion_a}'
+                    );
+                ''', f"B bloqueada por A ({escenario})")
+                mostrar("Contención observada en pg_blocking_pids", escenario)
+                salida, error = escritor_a.communicate("COMMIT;\n", timeout=PROCESS_TIMEOUT)
+                verificar(escritor_a.returncode, 0, error)
+                *resultado_a, marca_a = salida.splitlines()
+                verificar(marca_a, "a preparada", "marcador A")
+                return resultado_a, escritor_b.result(timeout=PROCESS_TIMEOUT)
+
     inicio = time.monotonic()
     (version,) = ejecutar("SHOW server_version;")
     mostrar("PostgreSQL", version)
     ejecutar(SCRIPT.read_text(encoding="utf-8"))
     try:
-        a, b = f"{schema}_a", f"{schema}_b"
         confirmado = {
             "estado": "confirmado", "entregadas": 7,
             "lotes": [{"lote": "lote-proximo", "unidades": 5},
@@ -86,43 +126,7 @@ def probar(contenedor):
         primera = "SELECT despachar('op-a', 'sol-a', 7);"
         segunda = "SELECT despachar('op-b', 'sol-b', 7);"
 
-        with ThreadPoolExecutor(max_workers=1) as paralelo:
-            with subprocess.Popen(psql, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.PIPE, text=True, encoding="utf-8") as escritor_a:
-                escritor_a.stdin.write(sesion(f"""
-                    SET application_name = '{a}';
-                    BEGIN ISOLATION LEVEL READ COMMITTED;
-                    {primera}
-                    SELECT 'a preparada';
-                """))
-                escritor_a.stdin.flush()
-                esperar(f"""
-                    SELECT EXISTS (
-                        SELECT 1 FROM pg_stat_activity
-                        WHERE application_name = '{a}' AND state = 'idle in transaction'
-                          AND query LIKE 'SELECT ''a preparada''%'
-                    );
-                """, "A en espera de COMMIT")
-                escritor_b = paralelo.submit(
-                    tocar_stock,
-                    f"SET application_name = '{b}'; BEGIN ISOLATION LEVEL READ COMMITTED; "
-                    f"{segunda} COMMIT;",
-                )
-                esperar(f"""
-                    SELECT EXISTS (
-                        SELECT 1 FROM pg_stat_activity AS bloqueada
-                        JOIN pg_stat_activity AS bloqueante
-                          ON bloqueante.pid = ANY(pg_blocking_pids(bloqueada.pid))
-                        WHERE bloqueada.application_name = '{b}'
-                          AND bloqueante.application_name = '{a}'
-                    );
-                """, "B bloqueada por A en PostgreSQL")
-                mostrar("Contención observada en pg_blocking_pids", True)
-                salida, error = escritor_a.communicate("COMMIT;\n", timeout=PROCESS_TIMEOUT)
-                verificar(escritor_a.returncode, 0, error)
-                resultado_a, marca_a = salida.splitlines()
-                verificar(marca_a, "a preparada", "marcador A")
-                (resultado_b,) = escritor_b.result(timeout=PROCESS_TIMEOUT)
+        (resultado_a,), (resultado_b,) = competir(primera, segunda, "una línea")
 
         verificar(json.loads(resultado_a), confirmado, "despacho A y orden FEFO")
         verificar(json.loads(resultado_b), rechazado, "despacho B tras el lock")
@@ -177,7 +181,7 @@ def probar(contenedor):
         verificar(json_unico(tercera), confirmado_c, "reintento de C tras rollback")
         verificar(json_unico(SNAPSHOT), esperado_c, "conciliación después del reintento de C")
         mostrar("Reintento después de rollback", {"resultado": confirmado_c, "stock": esperado_c["stock"]})
-        probar_multilinea(tocar_stock, json_unico, verificar, mostrar)
+        probar_multilinea(tocar_stock, json_unico, competir, verificar, mostrar)
     finally:
         ejecutar(f'DROP SCHEMA "{schema}" CASCADE;')
 
