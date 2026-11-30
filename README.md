@@ -32,6 +32,7 @@ un perfil de carga y evidencia; no es capacidad ya demostrada.
 - [Revisión del análisis](docs/revision-analisis.md).
 - [Principios del proyecto](.specify/memory/constitution.md).
 - [Preparación en Windows y uso de Spec Kit](docs/preparacion-spec-kit.md).
+- [Skills de diseño, desarrollo, pruebas y despliegue](docs/skills-desarrollo.md).
 - [Trabajo con ramas y pull requests](docs/flujo-github.md).
 - [Mapa del próximo entregable de análisis](docs/mapa-analisis.md).
 - [Registro de comprobaciones de la preparación](docs/verificacion-configuracion.md).
@@ -62,7 +63,7 @@ Durable Objects, KV, R2 y Workers AI son opcionales y requieren justificación.
 | `.specify/memory/constitution.md` | Principios del proyecto |
 | `.specify/templates/` | Plantillas oficiales; no son requisitos de MedStock |
 | `.specify/scripts/` | Automatización oficial de Spec Kit |
-| `.agents/skills/` | Skills oficiales para Codex |
+| `.agents/skills/` | Skills versionadas para Codex |
 | `docs/` | Guías de trabajo y evidencias de preparación |
 | `specs/analisis/` | Análisis transversal y sus modelos |
 | `specs/<numero>-<funcionalidad>/` | Especificación base y futuras capacidades |
