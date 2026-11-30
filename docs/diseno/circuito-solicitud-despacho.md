@@ -6,8 +6,12 @@ CU-015 para el prototipo I2. Referencias normativas en el
 y las [reglas de negocio](../../specs/analisis/02-negocio/07-reglas-del-negocio.md).
 El [ensayo SQL local](../spikes/pl-003-postgresql/README.md) respalda el protocolo
 de bloqueo. Los contratos HTTP y permisos de este documento son candidatos de diseño.
-El [ensayo desde un Worker local](../spikes/pl-003-worker/README.md) valida
-un subconjunto de confirmación y recuperación por clave.
+El [ensayo desde un Worker local](../spikes/pl-003-worker/README.md) y los
+[resultados remotos](../spikes/pl-003-worker/ensayo-remoto.md#resultados-remotos-30-nov-2026)
+validan un subconjunto de confirmación y recuperación por clave. El
+[plan PL-004](../../specs/001-trazabilidad-inventario/plan.md) y su
+[modelo lógico](../../specs/001-trazabilidad-inventario/data-model.md) completan
+el diseño inicial de este circuito.
 
 ## Operaciones y permisos
 
@@ -83,9 +87,12 @@ Respuesta propuesta con `201 Created` y el nuevo estado de la solicitud:
 }
 ```
 
-La consulta de operación devuelve `estado`, `httpOriginal` y `resultado` para
-una clave registrada. Si la clave aún no se encuentra tras un resultado incierto,
-el cliente puede reenviar el mismo contenido con la clave original.
+La consulta de operación devuelve HTTP 200 con `estado` (`confirmada` o
+`rechazada`), `httpOriginal` y `resultado` para una clave registrada.
+El resultado puede ser la constancia o el error terminal de la operación original.
+Para una clave inexistente o de otro actor se devuelve
+`404 RECURSO_NO_DISPONIBLE`. Si la clave aún no se encuentra tras un resultado
+incierto, el cliente puede reenviar el mismo contenido con la clave original.
 
 ## Secuencia y unidad de confirmación
 
@@ -158,12 +165,13 @@ detalles internos de SQL fuera de esa respuesta.
 |---|---|---|
 | Autorizar 80 de 100, entregar 40 y conservar 40 autorizadas pendientes | CA-066 | Prueba de integración HTTP pendiente. |
 | Entregar 12 de 20 tras aceptar 12 y conservar 8 pendientes | CA-041 | Prueba de consentimiento, cambios concurrentes y constancia pendiente. |
-| Competir por los mismos productos, ordenar FEFO y revertir un fallo | CA-015, CA-016, AM-02 | Verificado en PostgreSQL con una línea y con diez. El Worker local reprodujo el escenario de diez líneas. |
-| Perder la respuesta y recuperar el mismo documento por identidad | CA-018, AM-02 | Verificado en el Worker local descartando el cuerpo tras leer las cabeceras, recuperando por clave y repitiendo el envío. |
-| Revocar el rol o solicitar una sede ajena | AM-01 | Denegación y revocación verificadas en el Worker local con identidades sintéticas. Proveedor real pendiente. |
+| Competir por los mismos productos, ordenar FEFO y revertir un fallo | CA-015, CA-016, AM-02 | Contención verificada también en remoto. El fallo inducido se verificó en local. |
+| Perder la respuesta y recuperar el mismo documento por identidad | CA-018, AM-02 | Verificado localmente descartando la respuesta. En remoto se verificaron la recuperación por clave y el reintento. |
+| Revocar el rol o solicitar una sede ajena | AM-01 | Denegación y revocación verificadas con Supabase Auth en el ensayo remoto. |
 | Verificar integridad de la cadena de auditoría ante alteraciones | RN-025 | Prueba con una referencia independiente pendiente. |
 
 La edición de borradores y la cancelación de remanentes pertenecen a CU-007.
 El consumo y la expiración de reservas pertenecen a CU-017. Su diseño detallado
-continúa en incrementos específicos. La ruta Workers–PostgreSQL, la identidad
-real y los límites del entorno se validan en [PL-003](../adr/0001-orientacion-stack-y-entornos.md).
+continúa en incrementos específicos. La ruta Workers–PostgreSQL y la identidad se comprobaron en [PL-003](../spikes/pl-003-worker/ensayo-remoto.md#resultados-remotos-30-nov-2026).
+Cuotas, presupuesto y medición de carga siguen pendientes en el
+[ADR-001](../adr/0001-orientacion-stack-y-entornos.md).
