@@ -51,3 +51,30 @@ confirmados.
 
 - [Cloudflare · conexión de Postgres.js mediante Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/postgres-js/)
 - [Supabase · claves de firma JWT](https://supabase.com/docs/guides/auth/signing-keys)
+
+## Empaquetado en CI y publicación manual
+
+CI ejecuta `wrangler deploy --dry-run` con identificadores ficticios. El job
+**Empaquetado del Worker de ensayo** guarda el resultado como artefacto
+`pl003-wrangler`. Esta verificación comprueba que Wrangler pueda resolver las
+dependencias y empaquetar el Worker.
+
+Para publicar, configurar el entorno `medstock-ensayo` en GitHub y limitar sus
+despliegues a `main`, si el plan del repositorio admite entornos privados.
+Guardar allí la configuración de los recursos de ensayo:
+
+| Tipo | Nombre | Valor esperado |
+|---|---|---|
+| Variable | `MEDSTOCK_ENSAYO_ACCOUNT_ID` | ID de la cuenta de Cloudflare que alberga el ensayo. |
+| Variable | `MEDSTOCK_ENSAYO_HYPERDRIVE_ID` | ID del Hyperdrive que apunta a la base sintética. |
+| Variable | `MEDSTOCK_ENSAYO_JWT_ISSUER` | Emisor del proyecto Supabase de ensayo, con la ruta `/auth/v1`. |
+| Secreto | `MEDSTOCK_ENSAYO_API_TOKEN` | Token de Cloudflare limitado a la cuenta y permisos de publicación de ensayo. |
+
+Con los recursos y el destino confirmados, iniciar **Publicar Worker de ensayo
+PL-003** desde **Actions** y seleccionar `main`. El
+[workflow](../../../.github/workflows/deploy-ensayo.yml) exige una ejecución de
+CI en verde para ese mismo commit antes de publicar. La plantilla utiliza el
+nombre `medstock-pl003-ensayo` y conserva deshabilitadas las URLs públicas.
+Para probar la API remota todavía hay que habilitar el acceso privado acordado
+y ejecutar los casos con sesiones reales. El resultado de la publicación y
+la comprobación de reversión se registrarán en el ambiente de ensayo.

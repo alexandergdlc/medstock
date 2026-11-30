@@ -1,0 +1,76 @@
+name: Publicar Worker de ensayo PL-003
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: medstock-pl003-ensayo
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verificar-ci:
+    name: Comprobar CI del commit de main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Exigir CI exitosa para esta revisión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::La publicación de ensayo requiere seleccionar main."
+            exit 1
+          fi
+          resultado=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -f per_page=1 \
+            --jq '.workflow_runs[0].conclusion // "pendiente"')
+          if [[ "$resultado" != "success" ]]; then
+            echo "::error::Espera una ejecución exitosa de CI MedStock para el commit $GITHUB_SHA."
+            exit 1
+          fi
+
+  publicar:
+    name: Publicar en Cloudflare de ensayo
+    needs: verificar-ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: medstock-ensayo
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    defaults:
+      run:
+        working-directory: docs/spikes/pl-003-worker
+    steps:
+      - name: Descargar el commit verificado
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preparar configuración de ensayo
+        env:
+          MEDSTOCK_ENSAYO_HYPERDRIVE_ID: ${{ vars.MEDSTOCK_ENSAYO_HYPERDRIVE_ID }}
+          MEDSTOCK_ENSAYO_JWT_ISSUER: ${{ vars.MEDSTOCK_ENSAYO_JWT_ISSUER }}
+        run: python3 preparar_config.py "$RUNNER_TEMP/wrangler-ensayo.json"
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Instalar el controlador de PostgreSQL
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Publicar Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.MEDSTOCK_ENSAYO_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MEDSTOCK_ENSAYO_API_TOKEN }}
+        run: |
+          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ || -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Configura el ID de cuenta y el token del entorno medstock-ensayo."
+            exit 1
+          fi
+          npx --yes --package=wrangler@4.169.1 -- wrangler deploy --config "$RUNNER_TEMP/wrangler-ensayo.json"
