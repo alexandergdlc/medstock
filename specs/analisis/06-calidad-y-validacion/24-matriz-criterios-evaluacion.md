@@ -4,6 +4,8 @@ Fecha: 2026-11-05. Estado: incorporación documental; no certifica implementaci�
 Fuente primaria: «Criterios del Trabajo Final.pdf», página 1, archivo proporcionado
 por Alexander. Se conservan el orden y los nombres del PDF. La columna Puntaje
 está vacía: no se asignan pesos ni se calcula una nota estimada.
+La captura enviada el 30 de noviembre de 2026 confirma los mismos 16 criterios,
+el mismo orden y la columna de puntaje vacía.
 
 El PDF no prescribe marcas, microservicios ni IA/RAG como criterios independientes.
 Esos objetivos conversados deben justificar su utilidad y no reemplazan ninguno de
@@ -32,11 +34,18 @@ los 16 criterios. Tampoco especifica 2000 VU: esa meta procede del acuerdo del p
 
 ## Lectura de estados
 
-Los 16 criterios quedan trazados documentalmente en esta revisión. Eso no implica
-16 criterios implementados. EV-01, EV-02 y EV-04 tienen base documental existente;
-EV-03 tiene preparación de transición; EV-05 a EV-16 requieren producir y comprobar
-artefactos de diseño, aplicación, operación o sustentación. La matriz no acredita
-capturas de otros laboratorios como funcionamiento de MedStock.
+Los 16 criterios tienen trazabilidad documental. EV-01, EV-02 y EV-04 tienen
+base documental existente. EV-03 cuenta con la transición a diseño. Para EV-05
+hay evidencia parcial del [ensayo de integración HTTP del despacho](../../../docs/spikes/pl-003-worker/README.md)
+con datos sintéticos, incluidos concurrencia, recuperación y permisos por sede.
+Faltan las pruebas unitarias de la aplicación y la cobertura de los demás flujos.
+
+Para EV-12, el [workflow de CI](../../../.github/workflows/ci.yml) valida documentación
+y despacho. La [ejecución #2](https://github.com/alexandergdlc/medstock/actions/runs/46357076332)
+confirmó los controles documental y SQL en main tras el PR #18. Aún queda por
+evidenciar el bloqueo de la publicación ante fallos, el despliegue a ensayo y
+la reversión. Los demás entregables de diseño, operación y sustentación se
+acreditan según el plan de evidencias.
 
 - Catálogo canónico: [RF](../03-requisitos/08-requisitos-funcionales.md) y [RNF](../03-requisitos/09-requisitos-de-calidad-y-restricciones.md).
 - Cobertura de negocio: [matriz previa](15-trazabilidad-y-validacion.md).

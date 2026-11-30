@@ -80,3 +80,15 @@ firma, emisor, audiencia o vigencia inválidos, claves desconocidas y sujetos
 sin vínculo interno. La [salida observada](salida-jwt-local.txt) registra el
 resultado. El [ensayo remoto](ensayo-remoto.md) cubre el paso posterior con
 recursos desplegados.
+
+## Ejecución en GitHub Actions
+
+El [workflow CI MedStock](../../../.github/workflows/ci.yml) ejecuta la variante
+`--jwt` en un runner de GitHub con PostgreSQL 18.6 temporal. El job
+`Ensayo HTTP del Worker con JWT` conserva la salida como artefacto
+`pl003-worker-jwt`. Abre el run desde **Actions** para consultar el estado, los
+pasos del job y el artefacto.
+
+La prueba usa Hyperdrive local, identidades de ensayo y datos sintéticos. La
+validación del servicio administrado, TLS al origen e identidad real se sigue
+en la [guía del ensayo remoto](ensayo-remoto.md).
