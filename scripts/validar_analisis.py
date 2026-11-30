@@ -45,6 +45,15 @@ for id in rn:
 atlas=(a/'04-casos-de-uso/21-diagramas-de-casos-de-uso.md').read_text()
 for id in cu:
     if len(re.findall(rf'^## {id} —',atlas,re.M))!=1:errors.append(f'{id}: gráfico ausente/duplicado')
+uml_ids = set()
+for source in sorted((a/'diagramas/puml').glob('CU-modulo-*.puml')):
+    expected_ids = set(re.findall(r'\bCU-\d{3}\b', source.read_text()))
+    rendered = a/'diagramas/svg'/f'{source.stem}.svg'
+    if not rendered.exists() or set(re.findall(r'\bCU-\d{3}\b', rendered.read_text())) != expected_ids:
+        errors.append(f'{source.name}: la vista SVG no refleja los casos de la fuente')
+    uml_ids.update(expected_ids)
+if uml_ids != set(cu):
+    errors.append('CU: cobertura UML incompleta o referencias sin definición')
 ns={'b':'http://www.omg.org/spec/BPMN/20100524/MODEL','d':'http://www.omg.org/spec/BPMN/20100524/DI'}
 bpmns=list((a/'diagramas/bpmn').glob('*.bpmn'))
 for p in bpmns:
@@ -110,7 +119,7 @@ if plan_path.exists():
                 errors.append(f"{t['id']}: inicia antes de completar dependencia")
     if any(h>8 for h in daily.values()): errors.append('PL: sobrecarga base mayor de 8h/día')
 if errors:raise SystemExit('\n'.join(errors))
-print(f'OK: {len(files)} MD revisados; {links} enlaces locales; 69 RF, 46 RN, 21 CU, 95 CA; 14 BPMN con referencias y carriles coherentes.')
+print(f'OK: {len(files)} MD revisados; {links} enlaces locales; 69 RF, 46 RN, 21 CU con actividad y UML, 95 CA; 14 BPMN con referencias y carriles coherentes.')
 print('No valida esquema BPMN XSD ni certifica semántica de negocio o pruebas de aplicación.')
 
 print('OK: 17 EV, 17 evidencias, 17 tareas, 10 AM y 27 RNF definidos y referenciados.')
