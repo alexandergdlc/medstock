@@ -1,0 +1,50 @@
+:root {
+  font: 16px/1.55 "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  color: #152c32;
+  background: #edf4f3;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.barra {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem clamp(1rem, 5vw, 5rem);
+  background: #fff;
+  border-bottom: 1px solid #c8d7d5;
+}
+.marca { display: inline-flex; align-items: center; gap: .65rem; color: inherit; text-decoration: none; font-weight: 750; font-size: 1.25rem; }
+.marca-icono { display: grid; place-items: center; background: #164941; color: #fff; width: 2rem; height: 2rem; border-radius: 6px; }
+.entrada {
+  display: grid;
+  grid-template-columns: 1fr minmax(19rem, .92fr);
+  max-width: 66rem;
+  margin: clamp(1rem, 9vh, 7rem) auto;
+  border: 1px solid #c8d7d5;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.presentacion { min-height: 28rem; display: flex; flex-direction: column; justify-content: center; padding: clamp(1.75rem, 6vw, 5rem); background: #163b42; color: #eff9f6; }
+.presentacion h1 { font-size: clamp(2.6rem, 5vw, 5rem); margin: 0 0 1rem; letter-spacing: -.055em; line-height: .99; }
+.presentacion p { max-width: 28ch; color: #d9ece7; }
+.acceso { padding: clamp(1.5rem, 5vw, 4rem); background: #fff; }
+h1, h2 { line-height: 1.13; }
+.acceso h2, .panel h1 { font-size: 2rem; margin: 0 0 1.25rem; }
+label { display: block; margin: .85rem 0 .3rem; font-weight: 650; }
+input, select { width: 100%; padding: .66rem .75rem; border: 1px solid #7f9795; border-radius: 5px; background: #fff; color: inherit; font: inherit; }
+button { padding: .62rem .92rem; border: 1px solid #164941; border-radius: 5px; background: #fff; color: #164941; font: inherit; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .7; cursor: wait; }
+.principal { width: 100%; margin-top: 1.25rem; color: #fff; background: #164941; }
+:focus-visible { outline: 3px solid #046d80; outline-offset: 3px; }
+[role="alert"] { color: #932b25; }
+.panel { max-width: 48rem; margin: 2rem auto; padding: clamp(1.25rem, 5vw, 3rem); background: #fff; border: 1px solid #c8d7d5; border-radius: 12px; }
+.asignaciones { list-style: none; margin: .7rem 0 1.5rem; padding: 0; }
+.asignaciones li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #d8e5e2; }
+@media (max-width: 730px) {
+  .entrada { grid-template-columns: 1fr; margin: 1rem; }
+  .presentacion { min-height: auto; }
+  .panel { margin: 1rem; }
+}

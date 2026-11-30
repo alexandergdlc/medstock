@@ -184,6 +184,9 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Instalar, verificar tipos y compilar
+        env:
+          VITE_SUPABASE_URL: https://auth-qa.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
         run: |
           npm ci --no-audit
           npm run check
@@ -234,4 +237,4 @@ jobs:
         run: |
           psql -X -w -v ON_ERROR_STOP=1 -c "CREATE ROLE medstock_api_qa LOGIN PASSWORD 'lectura-fixture';"
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/lectura-api.sql
-          node --test apps/api/tests/acceso.integration.test.mjs
+          node --test apps/api/tests/*.test.mjs
