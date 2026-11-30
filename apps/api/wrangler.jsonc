@@ -1,0 +1,11 @@
+{
+  "name": "medstock-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  "dev": {
+    "ip": "127.0.0.1",
+    "port": 8787
+  }
+}

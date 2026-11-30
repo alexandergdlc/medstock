@@ -1,0 +1,18 @@
+{
+  "name": "medstock",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @medstock/web",
+    "dev:api": "npm run dev -w @medstock/api",
+    "build": "npm run build --workspaces",
+    "check": "npm run check --workspaces"
+  }
+}

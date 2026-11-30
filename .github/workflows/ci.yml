@@ -152,3 +152,73 @@ jobs:
           path: ${{ runner.temp }}/pl003-wrangler.log
           if-no-files-found: ignore
           retention-days: 7
+
+  base-aplicacion:
+    name: Base de aplicación y datos QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: medstock_qa
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres-ci-fixture
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d medstock_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Instalar, verificar tipos y compilar
+        run: |
+          npm ci --no-audit
+          npm run check
+          npm run build
+      - name: Comprobar el Worker y el proxy web locales
+        run: |
+          npm run dev:api > "$RUNNER_TEMP/medstock-api.log" 2>&1 &
+          api_pid=$!
+          npm run dev:web > "$RUNNER_TEMP/medstock-web.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          respuesta=$(curl --silent --show-error --fail --retry 15 --retry-all-errors \
+            --retry-delay 1 --max-time 5 http://127.0.0.1:5173/api/health) || {
+            cat "$RUNNER_TEMP/medstock-api.log" "$RUNNER_TEMP/medstock-web.log"
+            exit 1
+          }
+          test "$(jq -cS . <<< "$respuesta")" = '{"estado":"ok","servicio":"medstock-api"}'
+      - name: Aplicar y repetir la migración y la semilla
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGDATABASE: medstock_qa
+          PGUSER: postgres
+          PGPASSWORD: postgres-ci-fixture
+        run: |
+          for intento in 1 2; do
+            psql -X -w -f db/migrate.sql
+            psql -X -w -f db/seeds/qa.sql
+          done
+          versiones=$(psql -XAtw -v ON_ERROR_STOP=1 -c 'SELECT version FROM medstock.migraciones ORDER BY version;')
+          test "$versiones" = 1
+          ubicaciones=$(psql -XAtw -v ON_ERROR_STOP=1 -c "
+            SELECT string_agg(s.id, ',' ORDER BY s.id)
+            FROM medstock.sedes AS s
+            JOIN medstock.ubicaciones AS u ON u.sede_id = s.id
+            WHERE s.activa AND u.activa AND s.zona_horaria = 'America/Lima'
+              AND u.id = 'farmacia-principal';")
+          test "$ubicaciones" = 'sede-01,sede-02,sede-03'

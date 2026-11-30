@@ -9,7 +9,7 @@ Spec Kit y Codex, y gestión del flujo con Kanban.
 ## Estado actual
 
 Corte de auditoría: **15 de noviembre de 2026**. Entrega objetivo: **4 de diciembre de
-2026**. Main contiene análisis, no aplicación implementada. Consultar el
+2026**. El corte documenta la fase de análisis. Consultar el
 [plan basado en auditoría](docs/plan-entrega-2026-12-04.md), su
 [matriz de tareas](docs/plan-entrega-tareas.json) y el
 [informe de brechas](docs/auditoria-2026-11-15.md).
@@ -24,6 +24,12 @@ todavía no están implementadas.
 La cadena debe admitir nuevas sedes por configuración. Tres clínicas serán los datos
 iniciales de demostración. El objetivo de 2 000 usuarios activos simultáneos requiere
 un perfil de carga y evidencia; no es capacidad ya demostrada.
+
+## Desarrollo local
+
+El esqueleto PL-005 incluye una web, un Worker con ruta de salud y una base
+PostgreSQL reproducible para desarrollo y CI. Consulta la
+[guía de arranque](docs/desarrollo-local.md).
 
 ## Documentación para comenzar
 
