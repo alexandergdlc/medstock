@@ -1,0 +1,17 @@
+{
+  "name": "medstock-pl003-ensayo",
+  "main": "staging.mjs",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "ID_DEL_HYPERDRIVE_DE_ENSAYO"
+    }
+  ],
+  "vars": {
+    "PL003_SCHEMA": "pl003_ensayo",
+    "PL003_JWT_ISSUER": "https://PROYECTO_DE_ENSAYO.supabase.co/auth/v1"
+  }
+}
