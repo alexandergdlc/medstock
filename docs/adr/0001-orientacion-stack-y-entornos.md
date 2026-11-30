@@ -90,6 +90,11 @@ solicitudes de diez líneas, la repetición concurrente de la misma clave,
 la recuperación del documento, el rechazo por sede, la revocación de un permiso
 sintético y el rollback ante un fallo al confirmar.
 
+La [variante de PL-003](../spikes/pl-003-worker/README.md#variante-con-hyperdrive-local-y-jwt)
+repitió el ensayo con el binding local de Hyperdrive y JWT ES256 firmados por
+un emisor de prueba. Confirmó la resolución de identidad por emisor y sujeto,
+la denegación de tokens inválidos y el permiso vigente por sede.
+
 Esta evidencia confirma la integración local del runtime y la transacción SQL.
 El paso remoto debe comprobar la ruta con Hyperdrive, TLS, permisos e identidad
 reales. El ADR sigue propuesto hasta contar con esa evidencia y resolver cuotas

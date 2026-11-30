@@ -59,10 +59,24 @@ guardado del despacho y conserva el resultado terminal para consultas o reintent
 
 La ejecución usó workerd directamente con el transporte de sockets de
 Postgres.js y SCRAM en loopback. La elección del controlador y la conexión
-son del ensayo. El runtime, Hyperdrive, TLS y un proveedor real de identidad
-se probarán juntos en staging. El alcance de la API local usa identidades
+son del ensayo. La ruta de Hyperdrive administrado, TLS y un proveedor real
+de identidad se probarán juntos en el entorno remoto. El alcance de la API local usa identidades
 sintéticas, solicitudes sembradas y un subconjunto del contrato HTTP. Los
 flujos previos de solicitud, autorización y consentimiento tendrán su propia
 implementación. PL-003 conserva pendientes de identidad real, preproducción
 y presupuesto. La prueba cubre integridad funcional y deja pendiente la
 medición de capacidad.
+
+## Variante con Hyperdrive local y JWT
+
+```powershell
+python probar.py --jwt
+```
+
+La variante usa el binding Hyperdrive de workerd con un origen PostgreSQL
+en loopback y un emisor de ensayo con claves ES256. Repite las pruebas de
+contención, idempotencia y revocación, y verifica el rechazo de tokens con
+firma, emisor, audiencia o vigencia inválidos, claves desconocidas y sujetos
+sin vínculo interno. La [salida observada](salida-jwt-local.txt) registra el
+resultado. El [ensayo remoto](ensayo-remoto.md) cubre el paso posterior con
+recursos desplegados.

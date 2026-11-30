@@ -5,6 +5,13 @@ CREATE TABLE identidades_http (
     actor text UNIQUE NOT NULL
 );
 
+CREATE TABLE identidades_jwt (
+    emisor text NOT NULL,
+    sujeto uuid NOT NULL,
+    actor text NOT NULL REFERENCES identidades_http (actor),
+    PRIMARY KEY (emisor, sujeto)
+);
+
 CREATE TABLE permisos_http (
     actor text NOT NULL REFERENCES identidades_http (actor),
     sede text NOT NULL,

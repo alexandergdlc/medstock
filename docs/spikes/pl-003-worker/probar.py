@@ -1,5 +1,6 @@
 """Ejecuta PL-003 por HTTP en workerd con PostgreSQL local desechable."""
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from hashlib import sha256
@@ -62,20 +63,53 @@ def db_env(dsn):
 
 
 @contextmanager
-def worker_local(schema):
+def worker_local(schema, jwt):
     with tempfile.TemporaryDirectory(prefix="medstock-worker-") as temp:
         temp = Path(temp)
-        shutil.copyfile(ROOT / "worker.mjs", temp / "worker.mjs")
+        principal = "staging.mjs" if jwt else "worker.mjs"
+        fuentes = [principal, "api.mjs"]
+        if jwt:
+            fuentes.append("identidad-jwt.mjs")
+        for nombre in fuentes:
+            shutil.copyfile(ROOT / nombre, temp / nombre)
+        (temp / "postgres.mjs").write_text(
+            'export { default } from "./postgres/cf/src/index.js";', encoding="utf-8"
+        )
         origen = ROOT / "node_modules" / "postgres"
         verificar(json.loads((origen / "package.json").read_text(encoding="utf-8"))["version"],
                   "3.4.8", "versión de Postgres.js")
         shutil.copytree(origen / "cf", temp / "postgres" / "cf")
-        modulos = ["worker.mjs", *sorted(
+        modulos = [*fuentes, *sorted(
             p.relative_to(temp).as_posix() for p in (temp / "postgres").rglob("*.js")
         )]
         entradas = ",\n".join(
             f'(name = "{ruta}", esModule = embed "{ruta}")' for ruta in modulos
         )
+        entradas += ',\n(name = "postgres", esModule = embed "postgres.mjs")'
+        bindings = '(name = "PL003_DATABASE_URL", fromEnvironment = "PL003_DATABASE_URL")'
+        servicios = ""
+        if jwt:
+            dsn = urlsplit(os.environ["PL003_DATABASE_URL"])
+            cuenta = json.dumps(unquote(dsn.username))
+            clave = json.dumps(unquote(dsn.password))
+            bindings = f'''(name = "HYPERDRIVE", hyperdrive = (
+                designator = (name = "postgres-local"), database = "medstock_pl003",
+                user = {cuenta}, password = {clave}, scheme = "postgres"
+              )),
+              (name = "PL003_JWT_ISSUER", text = {json.dumps(jwt["issuer"])}),
+              (name = "JWKS_PRUEBA", service = (name = "emisor-local"))'''
+            (temp / "emisor.mjs").write_text(
+                'export default {fetch(request) {'
+                'if (new URL(request.url).pathname !== "/auth/v1/.well-known/jwks.json") '
+                'return new Response(null, {status: 404});'
+                f'return Response.json({json.dumps(jwt["jwks"])});'
+                '}};', encoding="utf-8"
+            )
+            servicios = f'''
+              (name = "postgres-local", external = (address = "127.0.0.1:{dsn.port}", tcp = ())),
+              (name = "emisor-local", worker = (compatibilityDate = "2026-11-29",
+                modules = [(name = "emisor.mjs", esModule = embed "emisor.mjs")])),
+            '''
         with socket.socket() as socket_local:
             socket_local.bind(("127.0.0.1", 0))
             puerto = socket_local.getsockname()[1]
@@ -90,17 +124,21 @@ const config :Workerd.Config = (
         {entradas}
       ],
       bindings = [
-        (name = "PL003_DATABASE_URL", fromEnvironment = "PL003_DATABASE_URL"),
+        {bindings},
         (name = "PL003_SCHEMA", fromEnvironment = "PL003_SCHEMA")
       ]
     )),
+    {servicios}
     (name = "internet", network = (allow = ["127.0.0.1/32"]))
   ],
   sockets = [(name = "http", address = "127.0.0.1:{puerto}", http = (), service = "medstock")]
 );
 ''', encoding="utf-8")
         with (temp / "workerd.log").open("w+", encoding="utf-8") as logs:
-            with subprocess.Popen([WORKERD, "serve", str(config)],
+            comando = [WORKERD, "serve"]
+            if jwt:
+                comando.append("--experimental")
+            with subprocess.Popen([*comando, str(config)],
                                   env={**os.environ, "PL003_SCHEMA": schema},
                                   stdout=logs, stderr=logs) as worker:
                 try:
@@ -159,7 +197,7 @@ def entrada(propuesta, cantidades):
     }
 
 
-def probar(puerto, logs, psql, env, schema, db, tokens):
+def probar(puerto, logs, psql, env, schema, db, tokens, jwt):
     def post(actor="farmacia-a", clave="intento-a", body=None, sede="sede-01",
              solicitud="sol-10", descartar=False):
         ruta = f"/v1/sedes/{sede}/solicitudes/{solicitud}/despachos"
@@ -187,6 +225,13 @@ def probar(puerto, logs, psql, env, schema, db, tokens):
     verificar(post("farmacia-otra"), (403, {"codigo": "ACCESO_DENEGADO"}), "Farmacia de otra sede")
     verificar(post("farmacia-otra", sede="sede-02"), (404, {"codigo": "RECURSO_NO_DISPONIBLE"}),
               "solicitud ajena con permiso solo en sede-02")
+    if jwt:
+        ruta = "/v1/sedes/sede-01/solicitudes/sol-10/despachos"
+        for escenario, token in jwt["invalidos"].items():
+            verificar(http(puerto, "POST", ruta, token, "intento-a", entrada_a),
+                      (401, {"codigo": "SESION_INVALIDA"}), f"JWT {escenario}")
+        mostrar("JWT de ensayo", {"algoritmo": "ES256", "casos_rechazados": sorted(jwt["invalidos"]),
+                                  "conexion": "binding Hyperdrive de workerd"})
     verificar(snapshot(), inicial, "estado ante accesos denegados")
     mostrar("Accesos rechazados", {"sin_sesion": 401, "otra_sede": 403, "solicitud_ajena": 404})
 
@@ -298,7 +343,7 @@ def probar(puerto, logs, psql, env, schema, db, tokens):
     mostrar("Permiso revocado", {"consulta": 403, "despacho": 403, "stock_sin_cambios": True})
 
 
-def main():
+def main(modo_jwt):
     env = db_env(os.environ.get("PL003_DATABASE_URL", ""))
     schema = f"pl003_http_{secrets.token_hex(6)}"
     psql = ["psql", "-XAtqw", "-d", "medstock_pl003", "-v", "ON_ERROR_STOP=1",
@@ -324,12 +369,20 @@ def main():
                 INSERT INTO identidades_http VALUES ('{huella}', '{actor}');
                 INSERT INTO permisos_http (actor, sede) VALUES ('{actor}', '{sede}');
             """)
-        with worker_local(schema) as (puerto, logs):
-            probar(puerto, logs, psql, env, schema, db, tokens)
+        jwt = None
+        if modo_jwt:
+            jwt = json.loads(subprocess.check_output(["node", str(ROOT / "firmar-ensayo.mjs")], text=True))
+            for actor, sujeto in jwt["sujetos"].items():
+                db(f"INSERT INTO identidades_jwt VALUES ('{jwt['issuer']}', '{sujeto}', '{actor}');")
+            tokens = jwt["tokens"]
+        with worker_local(schema, jwt) as (puerto, logs):
+            probar(puerto, logs, psql, env, schema, db, tokens, jwt)
     finally:
         ejecutar(f'DROP SCHEMA "{schema}" CASCADE;')
     print("PL-003 HTTP: comprobaciones superadas.", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jwt", action="store_true", help="usar tokens ES256 y el binding Hyperdrive local")
+    main(parser.parse_args().jwt)
