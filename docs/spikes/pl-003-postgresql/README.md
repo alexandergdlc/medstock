@@ -60,6 +60,25 @@ PostgreSQL reportó **18.6**. Tiempos totales del guion, incluidos arranque de
 clientes, creación del esquema y comprobaciones: **0,218 s**, **0,262 s** y
 **0,207 s**. Son tiempos de reproducción local. [Salida completa de la primera ejecución](salida-local.txt).
 
+## Ampliación de CU-008 a diez líneas
+
+El mismo comando ejecuta también el [escenario multilínea](despacho_multilinea.sql).
+Se sembró una solicitud de diez líneas de 3 unidades, cada una con un producto
+distinto y dos lotes elegibles. Ambas pruebas llaman a la misma función SQL para
+descontar lotes por FEFO. La prueba multilínea toma los bloqueos de inventario
+por ubicación y producto en orden estable, y procesa después las líneas por número.
+
+| Ensayo adicional | Resultado observado en PostgreSQL 18.6 local |
+|---|---|
+| Stock insuficiente en la línea 10 | La última línea tenía 2 de las 3 unidades pedidas. El rechazo revirtió los descuentos y registros de las nueve líneas anteriores. |
+| Fallo tras escribir las diez líneas | Se comprobó desde la transacción el saldo descontado, 20 asignaciones, 10 líneas atendidas, el documento y su evento. Una división por cero antes de confirmar revirtió ese estado completo. |
+| Confirmación y reintento | La misma clave confirmó después del rollback. Quedaron 30 unidades entregadas, 20 asignaciones por FEFO, un documento y un evento. Repetir la operación devolvió el ID del mismo documento. La misma clave con otra cantidad fue rechazada. |
+
+Pasaron tres ejecuciones del guion ampliado. La concurrencia entre dos sesiones
+se observó en el escenario de una línea. El escenario de diez líneas comprobó las
+escrituras y el rollback de un documento. Véase la
+[salida de la primera ejecución del guion ampliado](salida-multilinea-local.txt).
+
 ## Lectura para el ADR
 
 La restricción única registra la clave antes de tocar stock y conserva el resultado
@@ -71,10 +90,10 @@ afecten el mismo ámbito deberán compartir ese protocolo. Para operaciones de v
 productos, el diseño debe definir un orden de bloqueo común y comprobar interbloqueos.
 
 **Recomendación**. Mantener PostgreSQL como primer candidato para la siguiente
-prueba del ADR. El ensayo cubre una línea autorizada asignada a dos lotes.
-Quedan pendientes la prueba de hasta diez líneas de solicitud, la contención con
-reservas y bloqueos de lote, la parcialidad consentida, la autorización por sede y
-la verificación de la cadena de auditoría. La ejecución local aporta evidencia de
+prueba del ADR. La evidencia local cubre concurrencia de una línea y atomicidad
+de diez líneas. Quedan pendientes la contención entre dos despachos multilínea
+y con reservas y bloqueos de lote, la parcialidad consentida, la autorización por sede
+y la verificación de la cadena de auditoría. La ejecución local aporta evidencia de
 integridad funcional en este escenario. El perfil remoto y la meta de 2 000 usuarios
 requieren pruebas propias.
 
@@ -88,7 +107,7 @@ requieren pruebas propias.
 2. Repetir los escenarios desde dos peticiones al Worker y comprobar que PostgreSQL
    observa la contención. Añadir el caso de respuesta perdida tras el `COMMIT`,
    reconciliar por clave y medir tiempos de espera, p95 y errores. Probar también
-   varias líneas de solicitud y una desconexión durante la transacción.
+   dos despachos multilínea con productos compartidos y una desconexión durante la transacción.
 3. Verificar autenticación y autorización reales. El Worker debe validar identidad,
    rol y sede antes de invocar el despacho. Comprobar que la ruta SQL y, si se
    expone una RPC, sus privilegios y RLS impiden saltarse el ámbito o las reglas.

@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+title Ayuda contextual por rol
+skinparam shadowing false
+
+actor "Solicitante" as Solicitante
+actor "Farmacia" as Farmacia
+actor "Almacenero" as Almacenero
+actor "Auditor" as Auditor
+actor "Servicio de inferencia\n(propuesto)" as Servicio
+
+rectangle MedStock {
+  usecase "CU-021\nObtener ayuda contextual" as Ayuda
+}
+
+Solicitante -- Ayuda
+Farmacia -- Ayuda
+Almacenero -- Ayuda
+Auditor -- Ayuda
+Ayuda -- Servicio : Si hay fuente y cuota
+@enduml

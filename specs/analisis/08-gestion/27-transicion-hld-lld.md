@@ -65,6 +65,20 @@ Salida de HLD: ADR coherentes y riesgos explícitos. Salida de LLD: contratos,
 restricciones, secuencias y pruebas que permiten implementar sin inventar políticas.
 Un documento con casillas vacías no supera ninguna de esas puertas.
 
+## Casos de uso que pasan al diseño técnico
+
+El [catálogo](../04-casos-de-uso/10-casos-de-uso-e-historias.md) tiene 21 casos,
+cada uno con una [actividad](../04-casos-de-uso/21-diagramas-de-casos-de-uso.md)
+y cobertura en las [vistas UML](../04-casos-de-uso/23-diagramas-uml-de-casos-de-uso.md).
+Para el primer recorrido del prototipo quedan estos entregables:
+
+| Casos | Trabajo técnico pendiente |
+|---|---|
+| CU-005 y CU-007 | Contratos y pantallas de recepción por lote y solicitud. Vincular estados, cantidades y autorización por sede. |
+| CU-008 y CU-017 | Contrato y secuencias de despacho, consentimiento parcial, consumo y vencimiento de reservas, recuperación por clave y pruebas desde Workers. El [ensayo local](../../../docs/spikes/pl-003-postgresql/README.md) aporta evidencia de concurrencia y rollback. |
+| CU-015 | Diseñar la consulta de constancia, la verificación de auditoría frente a una referencia independiente y la conciliación. |
+| CU-021 | Situar la ayuda, el corpus y el proveedor en el HLD. Diseñar las pruebas por rol, guía estática y presupuesto de inferencia de E-17. |
+
 ## Extensión HLD/LLD para EV-17
 
 HLD: componente de ayuda aislado del núcleo; corpus versionado por rol, proveedor

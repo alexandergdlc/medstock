@@ -8,6 +8,8 @@ import subprocess
 import time
 from uuid import uuid4
 
+from probar_multilinea import probar_multilinea
+
 
 DATABASE = "medstock_pl003"
 SCRIPT = Path(__file__).with_name("despacho.sql")
@@ -175,6 +177,7 @@ def probar(contenedor):
         verificar(json_unico(tercera), confirmado_c, "reintento de C tras rollback")
         verificar(json_unico(SNAPSHOT), esperado_c, "conciliación después del reintento de C")
         mostrar("Reintento después de rollback", {"resultado": confirmado_c, "stock": esperado_c["stock"]})
+        probar_multilinea(tocar_stock, json_unico, verificar, mostrar)
     finally:
         ejecutar(f'DROP SCHEMA "{schema}" CASCADE;')
 

@@ -26,10 +26,13 @@ Los óvalos representan objetivos del actor; las asociaciones no describen el or
 
 ![Control y optimización](../diagramas/svg/CU-modulo-4.svg)
 
-## Ayuda contextual añadida por criterio complementario
+## Ayuda contextual por rol
 
-CU-021 incorpora varios roles habilitados y un proveedor de inferencia propuesto,
-con el flujo en el [atlas de actividades](21-diagramas-de-casos-de-uso.md). Las cuatro
-vistas UML 0.3.0 anteriores conservan su alcance histórico; la vista de contenedores
-de diseño deberá situar este colaborador y el límite de confianza. No representan
-que el proveedor esté ya contratado o implementado.
+[Fuente PlantUML](../diagramas/puml/CU-modulo-5.puml).
+
+![Ayuda contextual por rol](../diagramas/svg/CU-modulo-5.svg)
+
+CU-021 asocia los cuatro roles habilitados con la ayuda de MedStock. El servicio
+de inferencia es un colaborador propuesto y condicional. Consulta el
+[caso de uso](10-casos-de-uso-e-historias.md#cu-021--obtener-ayuda-contextual-por-rol)
+para los flujos de denegación, abstención y ayuda estática.

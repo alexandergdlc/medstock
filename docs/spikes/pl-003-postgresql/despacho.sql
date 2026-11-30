@@ -58,6 +58,39 @@ CREATE TABLE auditoria (
     detalle jsonb NOT NULL
 );
 
+-- El llamador bloquea el ámbito completo antes de modificar sus lotes.
+CREATE FUNCTION descontar_fefo(p_ubicacion text, p_producto text,
+                               p_unidades integer, p_fecha_local date)
+RETURNS TABLE (orden integer, lote text, unidades integer)
+LANGUAGE plpgsql
+SET search_path FROM CURRENT
+AS $$
+DECLARE
+    lote_actual lotes%ROWTYPE;
+    faltan integer := p_unidades;
+BEGIN
+    orden := 0;
+    FOR lote_actual IN
+        SELECT * FROM lotes
+        WHERE ubicacion = p_ubicacion AND producto = p_producto
+          AND vence > p_fecha_local AND NOT bloqueado AND saldo > 0
+        ORDER BY vence, primera_recepcion, id
+    LOOP
+        orden := orden + 1;
+        lote := lote_actual.id;
+        unidades := LEAST(faltan, lote_actual.saldo);
+        UPDATE lotes SET saldo = saldo - unidades WHERE id = lote;
+        faltan := faltan - unidades;
+        RETURN NEXT;
+        EXIT WHEN faltan = 0;
+    END LOOP;
+
+    IF faltan <> 0 THEN
+        RAISE EXCEPTION 'stock insuficiente para %', p_producto;
+    END IF;
+END;
+$$;
+
 CREATE FUNCTION despachar(p_clave text, p_solicitud text, p_unidades integer)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -67,12 +100,8 @@ DECLARE
     fecha_local CONSTANT date := DATE '2026-11-29';
     operacion operaciones%ROWTYPE;
     solicitud_actual solicitudes%ROWTYPE;
-    lote_actual lotes%ROWTYPE;
     disponible bigint;
-    faltan integer := p_unidades;
-    tomar integer;
-    posicion integer := 0;
-    asignaciones jsonb := '[]'::jsonb;
+    asignaciones jsonb;
     respuesta jsonb;
 BEGIN
     IF p_clave IS NULL OR btrim(p_clave) = '' OR p_solicitud IS NULL
@@ -122,26 +151,15 @@ BEGIN
     END IF;
 
     INSERT INTO despachos VALUES (p_clave, p_solicitud, p_unidades);
-    FOR lote_actual IN
-        SELECT * FROM lotes
-        WHERE ubicacion = solicitud_actual.ubicacion AND producto = solicitud_actual.producto
-          AND vence > fecha_local AND NOT bloqueado AND saldo > 0
-        ORDER BY vence, primera_recepcion, id
-    LOOP
-        tomar := LEAST(faltan, lote_actual.saldo);
-        posicion := posicion + 1;
-        UPDATE lotes SET saldo = saldo - tomar WHERE id = lote_actual.id;
-        INSERT INTO lineas_despacho VALUES (p_clave, posicion, lote_actual.id, tomar);
-        asignaciones := asignaciones || jsonb_build_array(
-            jsonb_build_object('lote', lote_actual.id, 'unidades', tomar)
-        );
-        faltan := faltan - tomar;
-        EXIT WHEN faltan = 0;
-    END LOOP;
-
-    IF faltan <> 0 THEN
-        RAISE EXCEPTION 'asignación de inventario incompleta';
-    END IF;
+    WITH asignadas AS (
+        INSERT INTO lineas_despacho (despacho, orden, lote, unidades)
+        SELECT p_clave, orden, lote, unidades
+        FROM descontar_fefo(solicitud_actual.ubicacion, solicitud_actual.producto,
+                            p_unidades, fecha_local)
+        RETURNING orden, lote, unidades
+    )
+    SELECT jsonb_agg(jsonb_build_object('lote', lote, 'unidades', unidades) ORDER BY orden)
+    INTO asignaciones FROM asignadas;
 
     UPDATE solicitudes SET entregadas = entregadas + p_unidades WHERE id = p_solicitud;
     respuesta := jsonb_build_object('estado', 'confirmado', 'entregadas', p_unidades,
