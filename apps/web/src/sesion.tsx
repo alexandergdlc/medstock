@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 
 const roles: Record<string, string> = {
@@ -19,44 +19,6 @@ async function consultar<T>(ruta: string, token: string, signal: AbortSignal): P
   if (respuesta.status === 403) throw new Error("Tu cuenta no tiene permiso para este acceso.");
   if (!respuesta.ok) throw new Error("MedStock no está disponible. Inténtalo de nuevo.");
   return respuesta.json() as Promise<T>;
-}
-
-export function Acceso({ autenticar }: {
-  autenticar(email: string, password: string): Promise<string>;
-}) {
-  const [error, setError] = useState("");
-  const [enviando, setEnviando] = useState(false);
-
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (enviando) return;
-    const formulario = evento.currentTarget;
-    const datos = new FormData(formulario);
-    setError("");
-    setEnviando(true);
-    try {
-      setError(await autenticar(String(datos.get("correo")).trim(), String(datos.get("clave"))));
-    } catch {
-      setError("El servicio de inicio de sesión no está disponible.");
-    } finally {
-      const campo = formulario.elements.namedItem("clave");
-      if (campo instanceof HTMLInputElement) campo.value = "";
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <form onSubmit={(evento) => void enviar(evento)}>
-      <label htmlFor="correo">Correo de trabajo</label>
-      <input id="correo" name="correo" type="email" autoComplete="username" required />
-      <label htmlFor="clave">Contraseña</label>
-      <input id="clave" name="clave" type="password" autoComplete="current-password" required />
-      {error && <p role="alert">{error}</p>}
-      <button className="principal" type="submit" disabled={enviando}>
-        {enviando ? "Iniciando sesión…" : "Ingresar"}
-      </button>
-    </form>
-  );
 }
 
 export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: boolean }) {

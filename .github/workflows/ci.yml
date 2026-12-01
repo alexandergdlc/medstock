@@ -191,6 +191,7 @@ jobs:
           npm ci --no-audit
           npm run check
           npm run build
+          node --test apps/web/tests/oauth.test.mjs
       - name: Comprobar el Worker y el proxy web locales
         run: |
           npm run dev:api > "$RUNNER_TEMP/medstock-api.log" 2>&1 &
