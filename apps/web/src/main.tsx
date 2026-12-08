@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { SesionActiva } from "./sesion";
@@ -7,6 +8,7 @@ import "./estilos.css";
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const clave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const googleHabilitado = import.meta.env.VITE_MEDSTOCK_GOOGLE === "true";
 const supabase = url && /^https:\/\/[^/]+$/.test(url) && clave?.startsWith("sb_publishable_")
   ? createClient(url, clave, {
       auth: {
@@ -20,7 +22,7 @@ const supabase = url && /^https:\/\/[^/]+$/.test(url) && clave?.startsWith("sb_p
 
 const regreso = new URL(window.location.href);
 const esRetornoOAuth = regreso.pathname === rutaOAuth;
-const sesionOAuth = supabase && esRetornoOAuth
+const sesionOAuth = supabase && googleHabilitado && esRetornoOAuth
   ? completarOAuth(supabase.auth, regreso).finally(() => window.history.replaceState(null, "", "/"))
   : null;
 if (esRetornoOAuth && !sesionOAuth) window.history.replaceState(null, "", "/");
@@ -60,8 +62,32 @@ function Aplicacion() {
     };
   }, []);
 
-  async function abrirGoogle() {
+  async function abrirContrasena(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
     if (!supabase || abriendo) return;
+    setAviso("");
+    setError("");
+    setAbriendo(true);
+    const datos = new FormData(evento.currentTarget);
+    try {
+      const { error: fallo } = await supabase.auth.signInWithPassword({
+        email: String(datos.get("correo")).trim(),
+        password: String(datos.get("contrasena")),
+      });
+      if (fallo) {
+        setError(fallo.code === "invalid_credentials"
+          ? "Revisa tu correo y contraseña."
+          : "No se pudo iniciar sesión. Inténtalo de nuevo.");
+      }
+    } catch {
+      setError("No se pudo iniciar sesión. Inténtalo de nuevo.");
+    } finally {
+      setAbriendo(false);
+    }
+  }
+
+  async function abrirGoogle() {
+    if (!supabase || !googleHabilitado || abriendo) return;
     setAviso("");
     setError("");
     setAbriendo(true);
@@ -120,9 +146,20 @@ function Aplicacion() {
               {aviso && <p role="status">{aviso}</p>}
               {error && <p role="alert">{error}</p>}
               {supabase
-                ? <button className="principal" type="button" disabled={abriendo} onClick={() => void abrirGoogle()}>
-                    {abriendo ? "Conectando con Google…" : "Continuar con Google"}
-                  </button>
+                ? <>
+                    <form onSubmit={(evento) => void abrirContrasena(evento)} aria-busy={abriendo}>
+                      <label htmlFor="correo">Correo de trabajo</label>
+                      <input id="correo" name="correo" type="email" autoComplete="username" required />
+                      <label htmlFor="contrasena">Contraseña</label>
+                      <input id="contrasena" name="contrasena" type="password" autoComplete="current-password" required />
+                      <button className="principal" type="submit" disabled={abriendo}>
+                        {abriendo ? "Iniciando sesión…" : "Iniciar sesión"}
+                      </button>
+                    </form>
+                    {googleHabilitado && <button className="alternativo" type="button" disabled={abriendo} onClick={() => void abrirGoogle()}>
+                      Continuar con Google
+                    </button>}
+                  </>
                 : <><p>El acceso requiere configurar Supabase en este entorno.</p><p role="status">{estadoApi}</p></>}
             </section>
           </div>}

@@ -38,6 +38,7 @@ input, select { width: 100%; padding: .66rem .75rem; border: 1px solid #7f9795; 
 button { padding: .62rem .92rem; border: 1px solid #164941; border-radius: 5px; background: #fff; color: #164941; font: inherit; font-weight: 700; cursor: pointer; }
 button:disabled { opacity: .7; cursor: wait; }
 .principal { width: 100%; margin-top: 1.25rem; color: #fff; background: #164941; }
+.alternativo { width: 100%; margin-top: .75rem; }
 :focus-visible { outline: 3px solid #046d80; outline-offset: 3px; }
 [role="alert"] { color: #932b25; }
 .panel { max-width: 48rem; margin: 2rem auto; padding: clamp(1.25rem, 5vw, 3rem); background: #fff; border: 1px solid #c8d7d5; border-radius: 12px; }

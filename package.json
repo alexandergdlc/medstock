@@ -13,6 +13,7 @@
     "dev:web": "npm run dev -w @medstock/web",
     "dev:api": "npm run dev -w @medstock/api",
     "build": "npm run build --workspaces",
+    "build:ensayo": "node scripts/preparar-ensayo.mjs && npm run build -w @medstock/web",
     "check": "npm run check --workspaces"
   }
 }
