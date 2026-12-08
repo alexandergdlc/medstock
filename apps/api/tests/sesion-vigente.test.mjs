@@ -45,3 +45,50 @@ test("distingue una identidad distinta de una caída de Supabase", async () => {
   await assert.rejects(confirmarSesion(identidad, "jwt", undefined,
     async () => { throw new Error("No debe llegar al proveedor"); }), /clave publicable/);
 });
+
+test("una interrupción de Auth o PostgreSQL devuelve 503 y el acceso se recupera", async () => {
+  const identidad = { emisor: "https://auth-qa.invalid/auth/v1", sujeto: "usuario-de-qa" };
+  let estadoAuth = 200;
+  let baseDisponible = true;
+  let consultasSQL = 0;
+  const api = crearApi({
+    verificar: (jwt) => confirmarSesion(identidad, jwt, "sb_publishable_prueba", async () => {
+      if (estadoAuth === 200) return Response.json({ id: identidad.sujeto });
+      return new Response(null, { status: estadoAuth });
+    }),
+    leerAcceso: async () => { throw new Error("ruta inesperada"); },
+    leerUbicaciones: async () => {
+      consultasSQL++;
+      if (!baseDisponible) throw new Error("conexión interrumpida");
+      return [{ id: "farmacia-principal", nombre: "Farmacia principal" }];
+    },
+  });
+  const pedir = () => api(new Request("https://medstock.invalid/api/sedes/sede-01/ubicaciones", {
+    headers: { Authorization: "Bearer token-de-prueba" },
+  }));
+  async function comprobarIndisponibilidad() {
+    const respuesta = await pedir();
+    assert.equal(respuesta.status, 503);
+    assert.equal(respuesta.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual(await respuesta.json(), { codigo: "SERVICIO_NO_DISPONIBLE" });
+  }
+
+  assert.equal((await pedir()).status, 200);
+  for (const estado of [429, 503]) {
+    estadoAuth = estado;
+    await comprobarIndisponibilidad();
+  }
+  assert.equal(consultasSQL, 1);
+
+  estadoAuth = 200;
+  baseDisponible = false;
+  await comprobarIndisponibilidad();
+  assert.equal(consultasSQL, 2);
+
+  baseDisponible = true;
+  const recuperada = await pedir();
+  assert.equal(recuperada.status, 200);
+  assert.deepEqual(await recuperada.json(), {
+    ubicaciones: [{ id: "farmacia-principal", nombre: "Farmacia principal" }],
+  });
+});
