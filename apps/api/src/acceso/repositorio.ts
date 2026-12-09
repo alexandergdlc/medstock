@@ -5,12 +5,32 @@ import type { Identidad } from "./sesion.ts";
 export type Acceso = { actorId: string; asignaciones: { sedeId: string; rol: string }[] };
 export type Ubicacion = { id: string; nombre: string };
 
+export type ConexionHyperdrive = {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+};
+
+type Conexion = string | ConexionHyperdrive | undefined;
+
 async function conConexion<T>(
-  conexion: string | undefined,
+  conexion: Conexion,
   consulta: (sql: ReturnType<typeof postgres>) => Promise<T>,
 ): Promise<T> {
   if (!conexion) throw new Error("Conexión sin configurar");
-  const sql = postgres(conexion, { max: 1, connect_timeout: 5, fetch_types: false });
+  const opciones = { max: 1, connect_timeout: 5, fetch_types: false };
+  const sql = typeof conexion === "string"
+    ? postgres(conexion, opciones)
+    : postgres({
+      ...opciones,
+      host: conexion.host,
+      port: conexion.port,
+      user: conexion.user,
+      password: conexion.password,
+      database: conexion.database,
+    });
   try {
     return await consulta(sql);
   } finally {
@@ -18,7 +38,7 @@ async function conConexion<T>(
   }
 }
 
-export function leerAcceso(conexion: string | undefined, identidad: Identidad) {
+export function leerAcceso(conexion: Conexion, identidad: Identidad) {
   return conConexion(conexion, async (sql): Promise<Acceso | null> => {
     const [acceso] = await sql<Acceso[]>`
       SELECT t.id AS "actorId",
@@ -45,7 +65,7 @@ const rolesDeUbicaciones = [
 ];
 
 export function leerUbicaciones(
-  conexion: string | undefined, identidad: Identidad, sede: string,
+  conexion: Conexion, identidad: Identidad, sede: string,
 ) {
   return conConexion(conexion, async (sql): Promise<Ubicacion[] | null> => {
     const [resultado] = await sql<{ ubicaciones: Ubicacion[] }[]>`

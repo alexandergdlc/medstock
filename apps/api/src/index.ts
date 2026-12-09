@@ -1,33 +1,55 @@
 import { crearApi } from "./api.ts";
-import { leerAcceso, leerUbicaciones } from "./acceso/repositorio.ts";
+import { leerAcceso, leerUbicaciones, type ConexionHyperdrive } from "./acceso/repositorio.ts";
 import { crearVerificador } from "./acceso/sesion.ts";
 import { confirmarSesion } from "./acceso/sesion-vigente.ts";
 
 type Configuracion = {
   MEDSTOCK_AUTH_ISSUER?: string;
   MEDSTOCK_AUTH_PUBLIC_KEY?: string;
-  HYPERDRIVE?: { connectionString: string };
+  HYPERDRIVE?: ConexionHyperdrive;
 };
 
 let emisorConfigurado: string | undefined;
 let verificar: ReturnType<typeof crearVerificador> | undefined;
 
+async function observarDependencia<T>(etapa: string, operacion: () => Promise<T>): Promise<T> {
+  try {
+    return await operacion();
+  } catch (error) {
+    const codigo = error instanceof Error && "code" in error && typeof error.code === "string"
+      && /^[A-Z0-9_]{1,48}$/.test(error.code) ? error.code : undefined;
+    const mensaje = error instanceof Error ? error.message : "";
+    const motivo = mensaje === "Falta la clave publicable de Auth" || mensaje === "Emisor sin configurar"
+      || mensaje === "Conexión sin configurar" ? "configuracion"
+      : mensaje === "Proveedor de identidad no disponible" ? "respuesta_del_proveedor"
+      : /different request|I\/O objects/i.test(mensaje) ? "contexto_de_peticion"
+      : /timeout|timed out/i.test(mensaje) ? "tiempo_agotado"
+      : undefined;
+    console.warn("medstock_dependencia", { etapa, codigo, motivo });
+    throw error;
+  }
+}
+
 export default {
   fetch(request: Request, env: Configuracion): Promise<Response> {
     return crearApi({
       async verificar(token) {
-        const emisor = env.MEDSTOCK_AUTH_ISSUER;
-        if (!emisor) throw new Error("Emisor sin configurar");
-        if (emisorConfigurado !== emisor || !verificar) {
-          verificar = crearVerificador(emisor);
-          emisorConfigurado = emisor;
-        }
-        const identidad = await verificar(token);
-        return identidad ? confirmarSesion(identidad, token, env.MEDSTOCK_AUTH_PUBLIC_KEY) : null;
+        const identidad = await observarDependencia("jwt", async () => {
+          const emisor = env.MEDSTOCK_AUTH_ISSUER;
+          if (!emisor) throw new Error("Emisor sin configurar");
+          if (emisorConfigurado !== emisor || !verificar) {
+            verificar = crearVerificador(emisor);
+            emisorConfigurado = emisor;
+          }
+          return verificar(token);
+        });
+        return identidad ? observarDependencia("supabase_auth", () =>
+          confirmarSesion(identidad, token, env.MEDSTOCK_AUTH_PUBLIC_KEY)) : null;
       },
-      leerAcceso: (identidad) => leerAcceso(env.HYPERDRIVE?.connectionString, identidad),
+      leerAcceso: (identidad) => observarDependencia("postgresql", () =>
+        leerAcceso(env.HYPERDRIVE, identidad)),
       leerUbicaciones: (identidad, sede) =>
-        leerUbicaciones(env.HYPERDRIVE?.connectionString, identidad, sede),
+        observarDependencia("postgresql", () => leerUbicaciones(env.HYPERDRIVE, identidad, sede)),
     })(request);
   },
 };

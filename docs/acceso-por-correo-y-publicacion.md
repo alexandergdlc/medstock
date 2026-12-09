@@ -11,6 +11,20 @@ MedStock permite iniciar sesión con una cuenta de trabajo creada por un adminis
 
 Si un entorno ya dispone de un cliente OAuth aprobado, `VITE_MEDSTOCK_GOOGLE=true` muestra también el botón de Google. Para ese botón se aplica la [guía OAuth](acceso-google.md) y el callback exacto del origen donde se publica la aplicación.
 
+### Resultado del ensayo con cuenta real
+
+La rama del PR #29 se probó con un Worker local en Wrangler 4.169.1, Hyperdrive en modo local y Supabase Auth y PostgreSQL remotos en `medstock-ensayo`. La base contenía las migraciones 001 y 002 y las tres sedes sintéticas. La cuenta de ensayo tenía el rol `farmacia` exclusivamente en `sede-01`.
+
+| Comprobación | HTTP observado |
+| --- | --- |
+| Inicio con correo y contraseña en Supabase Auth | `200` |
+| Consulta de ubicaciones de `sede-01` | `200` |
+| Consulta de ubicaciones de `sede-02` con la misma sesión | `403` |
+| Cierre de la sesión en Supabase | `204` |
+| Repetición de la consulta a `sede-01` con el token anterior | `401` |
+
+El ensayo usó el certificado CA descargado de **Database → Settings → SSL configuration**, con `sslmode=verify-full` y el parámetro `sslrootcert` apuntando al certificado local. El Worker pasa los campos del binding por separado al controlador para preservar los caracteres de la contraseña. Esta corrida verifica el recorrido funcional desde el Worker local. La publicación remota y la capacidad bajo carga se verifican en ensayos propios. [SSL en Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement)
+
 ## GitHub Actions y Cloudflare Workers Builds
 
 GitHub Actions valida los PR y `main`. La CI compila también la configuración de ensayo mediante `--dry-run`. **Workers Builds** observa `main` y publica la web y `/api` con el mismo origen en un Worker separado, `medstock-app-ensayo`. El flujo `Publicar Worker de ensayo PL-003` corresponde al spike histórico. [Configuración oficial de Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Enrutamiento de aplicaciones SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
