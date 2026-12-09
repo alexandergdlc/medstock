@@ -54,8 +54,8 @@ parte del código que recibe el navegador. Usa únicamente una clave
 publicable en ese archivo. Carga la configuración antes de compilar la web
 para el entorno que vas a probar.
 
-Sigue la [configuración de Google para ensayo](acceso-google.md) y abre la web
-en `http://127.0.0.1:5173`. Pulsa **Continuar con Google**. **Mi acceso**
+Sigue la [configuración de la cuenta de ensayo](acceso-por-correo-y-publicacion.md) y abre la web
+en `http://127.0.0.1:5173`. Inicia sesión con el correo y la contraseña. **Mi acceso**
 muestra las asignaciones que devolvió MedStock. Al pulsar **Cerrar sesión**,
 la aplicación vuelve a la pantalla de acceso.
 

@@ -18,6 +18,14 @@ test("sesión firmada y autorización vigente sobre PostgreSQL QA", async (t) =>
   const admin = postgres(conexionQa("MEDSTOCK_TEST_ADMIN_URL"), { max: 1 });
   t.after(() => admin.end());
   const conexion = conexionQa("MEDSTOCK_TEST_API_URL");
+  const urlConexion = new URL(conexion);
+  const camposConexion = {
+    host: urlConexion.hostname,
+    port: Number(urlConexion.port || 5432),
+    user: decodeURIComponent(urlConexion.username),
+    password: decodeURIComponent(urlConexion.password),
+    database: urlConexion.pathname.slice(1),
+  };
   const emisor = "https://identidad-qa.invalid/auth/v1";
   const sujetos = {
     farmacia: "00000000-0000-4000-8000-000000000001",
@@ -49,7 +57,7 @@ test("sesión firmada y autorización vigente sobre PostgreSQL QA", async (t) =>
       },
     }),
     leerAcceso: (identidad) => leerAcceso(conexion, identidad),
-    leerUbicaciones: (identidad, sede) => leerUbicaciones(conexion, identidad, sede),
+    leerUbicaciones: (identidad, sede) => leerUbicaciones(camposConexion, identidad, sede),
   });
 
   function firmar(sujeto, opciones = {}) {

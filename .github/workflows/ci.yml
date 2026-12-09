@@ -187,10 +187,13 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://auth-qa.invalid
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          MEDSTOCK_APP_HYPERDRIVE_ID: '00000000000000000000000000000000'
         run: |
           npm ci --no-audit
           npm run check
           npm run build
+          npm run build:ensayo
+          npm exec -w @medstock/api -- wrangler deploy --config .wrangler/ensayo.json --dry-run --outdir dist/ensayo
           node --test apps/web/tests/oauth.test.mjs
       - name: Comprobar el Worker y el proxy web locales
         run: |

@@ -4,6 +4,9 @@ MedStock utiliza Google a través de Supabase Auth. La aplicación vuelve por
 `/auth/callback` e intercambia un código mediante PKCE. PostgreSQL conserva los
 vínculos y las asignaciones de MedStock por sede.
 
+Este acceso es opcional. Activa `VITE_MEDSTOCK_GOOGLE=true` al iniciar o compilar
+la web de ese entorno. Para el ensayo por defecto, sigue la [guía de acceso por correo](acceso-por-correo-y-publicacion.md).
+
 ## Preparar el cliente OAuth
 
 1. En el proyecto de Supabase de ensayo, abre **Authentication → Sign In / Providers → Google** y copia la URL de callback que aparece. Su formato habitual es `https://<ref-del-proyecto>.supabase.co/auth/v1/callback`.
