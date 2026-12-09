@@ -12,7 +12,7 @@ export async function confirmarSesion(
 
   const respuesta = await consultar(new URL(identidad.emisor + "/user"), {
     headers: { apikey: clavePublicable, Authorization: "Bearer " + token },
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(5000),
   });
 

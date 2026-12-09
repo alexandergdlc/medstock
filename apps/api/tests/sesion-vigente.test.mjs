@@ -42,6 +42,10 @@ test("distingue una identidad distinta de una caída de Supabase", async () => {
     async () => Response.json({ id: "otro" })), null);
   await assert.rejects(confirmarSesion(identidad, "jwt", clave,
     async () => new Response(null, { status: 503 })), /no disponible/);
+  await assert.rejects(confirmarSesion(identidad, "jwt", clave, async (_url, opciones) => {
+    assert.equal(opciones.redirect, "manual");
+    return Response.redirect("https://otro.invalid/", 302);
+  }), /no disponible/);
   await assert.rejects(confirmarSesion(identidad, "jwt", undefined,
     async () => { throw new Error("No debe llegar al proveedor"); }), /clave publicable/);
 });
