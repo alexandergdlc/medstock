@@ -43,3 +43,19 @@ GitHub Actions valida los PR y `main`. La CI compila también la configuración 
    | `VITE_MEDSTOCK_GOOGLE` | `false` para el ensayo por correo |
 
 4. En el primer despliegue, abre la URL `workers.dev` del Worker y comprueba `/api/health`, luego repite el recorrido de la cuenta de ensayo. Registra el commit, la versión desplegada y los estados HTTP. El empaquetado de CI verifica el artefacto. La ejecución remota comprueba además el binding real, las claves y el comportamiento del proveedor.
+
+### Evidencia del despliegue de ensayo · 8 de diciembre de 2026
+
+Workers Builds publicó `medstock-app-ensayo` desde `alexandergdlc/medstock`, rama `main`, cuya revisión al desplegar era `418404b`. El build `70a90fa9` terminó correctamente a las 20:53:34 de Lima. Cloudflare confirmó la versión activa `faca1c64-d198-4371-8cf2-31e95d5df082` y el binding `HYPERDRIVE` de `medstock-app-ensayo` con caché de consultas desactivada y TLS `verify-full`. La web y `/api/health` respondieron `200`. [Build en Cloudflare](https://dash.cloudflare.com/9842b1319791be7c5155fe1b01bb6d83/workers/services/view/medstock-app-ensayo/production/builds/70a90fa9-9a70-48f0-af93-0e35a71fbca4) · [Revisión de `main`](https://github.com/alexandergdlc/medstock/commit/418404b1b787c18c16d39dbb73a7c5a5df28913b) · [Worker de ensayo](https://medstock-app-ensayo.alexander-gomez-27.workers.dev/)
+
+Se ejecutó el recorrido con una cuenta confirmada y el rol `farmacia` únicamente en `sede-01`, sobre sedes sintéticas. Los eventos del Worker corroboran las tres peticiones protegidas. El inicio y el cierre, enviados directamente a Supabase Auth, se registraron a partir de la salida del operador.
+
+| Comprobación | HTTP | Fuente |
+| --- | --- | --- |
+| Inicio con correo y contraseña | `200` | Salida del ensayo |
+| Ubicaciones de `sede-01` con la sesión vigente | `200` | Worker, 20:56:16 Lima |
+| Ubicaciones de `sede-02` con la misma sesión | `403` | Worker, 20:56:17 Lima |
+| Cierre de esa sesión | `204` | Salida del ensayo |
+| Ubicaciones de `sede-01` reutilizando el token anterior | `401` | Worker, 20:56:18 Lima |
+
+La corrida verifica el acceso por sede y el rechazo del token después del cierre. La capacidad, los percentiles y la recuperación ante interrupciones requieren ensayos adicionales. [Escenarios de calidad y perfil de carga](../specs/analisis/06-calidad-y-validacion/16-drivers-y-escenarios-de-calidad.md)
