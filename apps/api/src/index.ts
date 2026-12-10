@@ -1,3 +1,4 @@
+import { confirmarDespacho, consentir, proponer, recuperarDespacho } from "./despachos/repositorio.ts";
 import { autorizarSolicitud, crearSolicitud, leerSolicitud, listarServicios } from "./solicitudes/repositorio.ts";
 import { crearApi } from "./api.ts";
 import { leerAcceso, leerUbicaciones, type ConexionHyperdrive } from "./acceso/repositorio.ts";
@@ -57,6 +58,12 @@ export default {
         crear: (identidad, sede, datos) => observarDependencia("solicitudes", () => crearSolicitud(env.HYPERDRIVE, identidad, sede, datos)),
         leer: (identidad, sede, id) => observarDependencia("solicitudes", () => leerSolicitud(env.HYPERDRIVE, identidad, sede, id)),
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),
+      },
+      despacho: {
+        proponer: (...args) => observarDependencia("despacho", () => proponer(env.HYPERDRIVE, ...args)),
+        consentir: (...args) => observarDependencia("despacho", () => consentir(env.HYPERDRIVE, ...args)),
+        confirmar: (...args) => observarDependencia("despacho", () => confirmarDespacho(env.HYPERDRIVE, ...args)),
+        recuperar: (...args) => observarDependencia("despacho", () => recuperarDespacho(env.HYPERDRIVE, ...args)),
       },
       inventario: {
         listarCatalogo: (identidad, sede, cursor) => listarCatalogo(env.HYPERDRIVE, identidad, sede, cursor),

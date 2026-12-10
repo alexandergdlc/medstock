@@ -1,0 +1,26 @@
+# PL-009 · Despacho FEFO
+
+El backend implementa un primer recorrido del [contrato del circuito](diseno/circuito-solicitud-despacho.md)
+con propuesta, consentimiento para cantidades parciales, confirmación e
+identificación de una operación por clave. Los reintentos con el mismo
+contenido recuperan la constancia confirmada y se revalida el acceso por sede.
+Una propuesta no reserva existencias.
+
+La confirmación bloquea la solicitud y los ámbitos de stock por
+sede, ubicación y producto. Recepción usa el mismo bloqueo de stock. Se
+recalculan las unidades bajo bloqueo y se consume primero el lote con menor
+fecha de vencimiento, luego la primera recepción y el código de lote. Se
+excluyen cuarentena y vencidos. La migración 005 proyecta el stock físico
+desde recepciones y salidas confirmadas.
+
+El escenario de QA crea dos solicitudes autorizadas por 20 unidades cada una.
+Ambas propuestas ven las mismas 12 unidades elegibles. Con los consentimientos
+registrados, dos peticiones simultáneas compiten por ese stock. Se espera una
+salida de 12, otra petición en conflicto, 8 autorizadas pendientes en la
+solicitud atendida y cero unidades disponibles. Se verifica la constancia
+recuperada y la ausencia de una segunda salida al repetir la clave.
+
+El primer recorrido opera con un solo origen autorizado por despacho. Quedan
+pendientes la pantalla operativa, la consulta de auditoría para roles
+independientes, la validación de la evidencia de aceptación con el responsable
+operativo y la prueba en el Worker de ensayo.
