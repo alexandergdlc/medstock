@@ -24,7 +24,8 @@ test("PL-009 asigna por FEFO y dos despachos concurrentes no sobregiran 12 unida
   await admin.begin(async sql => {
     await sql`INSERT INTO medstock.trabajadores (id) VALUES ('qa-fefo-farmacia'), ('qa-fefo-servicio'), ('qa-fefo-otra'), ('qa-fefo-auditor')`;
     await sql`INSERT INTO medstock.identidades (emisor, sujeto, trabajador_id) VALUES
-      (${emisor}, ${sujetos.farmacia}, 'qa-fefo-farmacia'), (${emisor}, ${sujetos.otra}, 'qa-fefo-otra')`;
+      (${emisor}, ${sujetos.farmacia}, 'qa-fefo-farmacia'), (${emisor}, ${sujetos.otra}, 'qa-fefo-otra'),
+      (${emisor}, ${sujetos.auditor}, 'qa-fefo-auditor'), (${emisor}, ${sujetos.solicitante}, 'qa-fefo-servicio')`;
     await sql`INSERT INTO medstock.asignaciones_sede (trabajador_id, sede_id, rol) VALUES
       ('qa-fefo-farmacia', 'sede-02', 'farmacia'), ('qa-fefo-servicio', 'sede-02', 'solicitante'), ('qa-fefo-otra', 'sede-01', 'farmacia'),
       ('qa-fefo-auditor', 'sede-02', 'auditor')`;
