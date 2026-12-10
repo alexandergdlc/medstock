@@ -1,3 +1,4 @@
+import { confirmacion, consentimiento, propuesta } from "./despachos/entrada.ts";
 import { autorizacion, solicitud } from "./solicitudes/entrada.ts";
 import type { Identidad } from "./acceso/sesion.ts";
 import type { Acceso, Ubicacion } from "./acceso/repositorio.ts";
@@ -12,6 +13,12 @@ type Dependencias = {
     crear(identidad: Identidad, sede: string, datos: ReturnType<typeof solicitud>): Promise<unknown>;
     leer(identidad: Identidad, sede: string, id: string): Promise<unknown>;
     autorizar(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof autorizacion>): Promise<unknown>;
+  };
+  despacho?: {
+    proponer(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof propuesta>): Promise<unknown>;
+    consentir(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof consentimiento>): Promise<unknown>;
+    confirmar(identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof confirmacion>): Promise<{ repetido: boolean; constancia: object } | null>;
+    recuperar(identidad: Identidad, sede: string, id: string, clave: string): Promise<unknown>;
   };
   inventario?: {
     listarCatalogo(identidad: Identidad, sede: string, cursor: string): Promise<unknown>;
@@ -30,10 +37,11 @@ export function crearApi(dependencias: Dependencias) {
     const [, sede, recurso] = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/(ubicaciones|catalogo|recepciones|existencias)$/) ?? [];
 
     const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda) {
+    const salida = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/(propuestas-despacho|consentimientos-parciales|despachos|operaciones-despacho)(?:\/([^/]+))?$/);
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -54,6 +62,7 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (salida) return await manejarDespacho(dependencias.despacho, request, identidad, salida);
       if (demanda) {
         const [, sedeDemanda, id, decidir] = demanda;
         if (id && !uuid.test(id)) return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
@@ -110,4 +119,34 @@ async function manejarInventario(
   }
   if (resultado === null) return Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers });
   return Response.json(resultado, { status, headers });
+}
+
+async function manejarDespacho(
+  modulo: Dependencias["despacho"], request: Request, identidad: Identidad, ruta: RegExpMatchArray,
+) {
+  const [, sede, id, recurso, operacion] = ruta;
+  if (!uuid.test(id) || (recurso === "operaciones-despacho" ? !operacion || !uuid.test(operacion) : Boolean(operacion))) {
+    return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
+  }
+  if (!modulo) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
+  let resultado: unknown;
+  let status = 201;
+  if (recurso === "operaciones-despacho") {
+    resultado = await modulo.recuperar(identidad, sede, id, operacion);
+    status = 200;
+  } else if (recurso === "propuestas-despacho") {
+    resultado = await modulo.proponer(identidad, sede, id, propuesta(await leerJson(request)));
+    status = 200;
+  } else if (recurso === "consentimientos-parciales") {
+    resultado = await modulo.consentir(identidad, sede, id, consentimiento(await leerJson(request)));
+  } else {
+    const clave = request.headers.get("Idempotency-Key");
+    if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");
+    const confirmado = await modulo.confirmar(identidad, sede, id, clave, confirmacion(await leerJson(request)));
+    resultado = confirmado?.constancia ?? null;
+    status = confirmado?.repetido ? 200 : 201;
+  }
+  return resultado === null
+    ? Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers })
+    : Response.json(resultado, { status, headers });
 }

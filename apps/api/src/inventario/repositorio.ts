@@ -1,3 +1,4 @@
+import { bloquearStock } from "./bloqueo.ts";
 import type { Sql } from "postgres";
 import { conConexion, type Conexion } from "../acceso/repositorio.ts";
 import type { Identidad } from "../acceso/sesion.ts";
@@ -80,6 +81,7 @@ export function confirmarRecepcion(conexion: Conexion, identidad: Identidad, sed
       `;
       return resultadoPrevio(concurrente);
     }
+    await bloquearStock(tx, sede, r.ubicacionId, r.lineas.map(linea => linea.productoId));
     const ordenadas = r.lineas.map((linea, indice) => ({ linea, numero: indice + 1 }))
       .sort((a, b) => a.linea.productoId.localeCompare(b.linea.productoId) || a.linea.lote.localeCompare(b.linea.lote));
     for (const { linea: l, numero } of ordenadas) {
@@ -111,19 +113,17 @@ export function consultarExistencias(conexion: Conexion, identidad: Identidad, s
   return conConexion(conexion, async (sql) => {
     const [resultado] = await sql<{ filas: Fila[] }[]>`
       WITH autorizacion AS (${ambito(sql, identidad, sede, rolesExistencias)}), saldos AS (
-        SELECT jsonb_build_array(r.ubicacion_id, l.producto_id, l.lote, l.condicion)::text AS cursor,
-          r.ubicacion_id AS "ubicacionId", l.producto_id AS "productoId", p.descripcion, l.lote,
-          to_char(k.vence, 'YYYY-MM-DD') AS vence, l.condicion, sum(l.cantidad_base)::text AS cantidad,
+        SELECT jsonb_build_array(l.ubicacion_id, l.producto_id, l.lote, l.condicion)::text AS cursor,
+          l.ubicacion_id AS "ubicacionId", l.producto_id AS "productoId", p.descripcion, l.lote,
+          to_char(k.vence, 'YYYY-MM-DD') AS vence, l.condicion, l.cantidad::text AS cantidad,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
                  AND k.vence > (CURRENT_TIMESTAMP AT TIME ZONE a.zona_horaria)::date
-               THEN sum(l.cantidad_base)::text ELSE '0' END AS disponible
-        FROM autorizacion a CROSS JOIN medstock.recepciones r
-        JOIN medstock.lineas_recepcion l ON l.recepcion_id = r.id
+               THEN l.cantidad::text ELSE '0' END AS disponible
+        FROM autorizacion a CROSS JOIN medstock.saldo_lotes l
         JOIN medstock.lotes k ON k.producto_id = l.producto_id AND k.codigo = l.lote
         JOIN medstock.productos p ON p.id = l.producto_id
-        JOIN medstock.ubicaciones u ON u.sede_id = r.sede_id AND u.id = r.ubicacion_id
-        WHERE r.sede_id = ${sede}
-        GROUP BY r.ubicacion_id, l.producto_id, p.descripcion, p.activo, u.activa, l.lote, k.vence, l.condicion, a.zona_horaria
+        JOIN medstock.ubicaciones u ON u.sede_id = l.sede_id AND u.id = l.ubicacion_id
+        WHERE l.sede_id = ${sede} AND l.cantidad > 0
       ), pagina AS (SELECT * FROM saldos WHERE cursor > ${cursor} ORDER BY cursor LIMIT 51)
       SELECT (SELECT COALESCE(json_agg(pagina ORDER BY cursor), '[]'::json) FROM pagina) AS filas FROM autorizacion
     `;

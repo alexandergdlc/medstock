@@ -51,7 +51,7 @@ test("PL-007 registra una recepción una sola vez y separa saldo utilizable, ven
   assert.equal((await pedir("catalogo", "gestor", producto)).status, 201);
   const catalogo = await pedir("catalogo", "almacen");
   assert.equal(catalogo.status, 200);
-  assert.deepEqual((await catalogo.json()).items[0].presentaciones, [{ id: "caja", factor: 20 }]);
+  assert.deepEqual((await catalogo.json()).items.find(item => item.id === producto.id)?.presentaciones, [{ id: "caja", factor: 20 }]);
 
   const linea = { productoId: producto.id, presentacionId: "caja", lote: "QA-VIGENTE", vence: "2099-01-01", cantidad: 2,
     condicion: "utilizable" };
