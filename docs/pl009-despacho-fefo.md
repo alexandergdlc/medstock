@@ -20,7 +20,18 @@ salida de 12, otra petición en conflicto, 8 autorizadas pendientes en la
 solicitud atendida y cero unidades disponibles. Se verifica la constancia
 recuperada y la ausencia de una segunda salida al repetir la clave.
 
+Desde el seguimiento de una solicitud, Farmacia puede evaluar cantidades
+contra el saldo autorizado pendiente, revisar los lotes y confirmar. Para
+un parcial debe registrar el aceptante y la referencia de su evidencia.
+La pantalla conserva la clave y el contenido de la confirmación en la pestaña
+para reintentar tras una respuesta perdida o consultar la constancia.
+
+En Edge a 390 px, con respuestas simuladas, se comprobó el orden de dos
+lotes y el parcial de 12 sobre 20. Después de perder la respuesta y recargar,
+la aplicación reenvió la misma clave y el mismo contenido, recuperó la
+constancia y mostró 8 unidades pendientes.
+
 El primer recorrido opera con un solo origen autorizado por despacho. Quedan
-pendientes la pantalla operativa, la consulta de auditoría para roles
-independientes, la validación de la evidencia de aceptación con el responsable
-operativo y la prueba en el Worker de ensayo.
+pendientes la validación de la pantalla en el Worker de ensayo, la consulta de
+auditoría para roles independientes y la validación operativa de la evidencia
+de aceptación.

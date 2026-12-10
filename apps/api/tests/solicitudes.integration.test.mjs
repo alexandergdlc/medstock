@@ -89,7 +89,7 @@ test("PL-008 solicita 100, autoriza 80 y deja 20 por decidir sin mover stock", a
   const resultado = await lectura.json();
   assert.equal(resultado.version, 2);
   assert.deepEqual(resultado.lineas, [{ lineaId: 1, productoId: "qa-pl008-insumo",
-    solicitadas: 100, autorizadas: 80, rechazadas: 0, porDecidir: 20 }]);
+    solicitadas: 100, autorizadas: 80, rechazadas: 0, porDecidir: 20, entregadas: 0, autorizadasPendientes: 80 }]);
   assert.deepEqual(await stock(), antes);
   const rechazo = { versionSolicitud: 2, ubicacionOrigenId: "farmacia-principal",
     lineas: [{ lineaId: 1, unidadesAAutorizar: 0, unidadesARechazar: 5 }] };

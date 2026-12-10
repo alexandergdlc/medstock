@@ -1,12 +1,13 @@
+import { Despacho } from "./despacho";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type Opcion = { id: string; nombre: string };
 type Producto = { id: string; descripcion: string };
 type Linea = {
-  lineaId: number; productoId: string; solicitadas: number; autorizadas: number; rechazadas: number; porDecidir: number;
+  lineaId: number; productoId: string; solicitadas: number; autorizadas: number; rechazadas: number; porDecidir: number; entregadas: number; autorizadasPendientes: number;
 };
-type Solicitud = { id: string; version: number; lineas: Linea[] };
+type Solicitud = { id: string; version: number; solicitanteId?: string; lineas: Linea[] };
 type Borrador = { id: number; productoId: string; unidadesSolicitadas: number };
 const cantidades = { type: "number", min: 1, max: 1_000_000, step: 1, required: true };
 
@@ -29,8 +30,8 @@ async function enviar<T>(ruta: string, token: string, datos?: unknown, signal?: 
       ? "Revisa los datos ingresados." : "No se pudo conectar con MedStock."));
 }
 
-export function Solicitudes({ sede, token, roles, ubicaciones }: {
-  sede: string; token: string; roles: string[]; ubicaciones: Opcion[];
+export function Solicitudes({ sede, token, roles, ubicaciones, actor, actualizarStock }: {
+  sede: string; token: string; roles: string[]; ubicaciones: Opcion[]; actor: string; actualizarStock: () => void;
 }) {
   const solicita = roles.includes("solicitante");
   const autoriza = roles.some(rol => rol === "farmacia" || rol === "responsable_farmaceutico");
@@ -128,7 +129,7 @@ export function Solicitudes({ sede, token, roles, ubicaciones }: {
       const resultado = await enviar<Solicitud>(ruta + "/" + actual.id + "/autorizaciones", token, {
         versionSolicitud: actual.version, ubicacionOrigenId: datos.get("origen"), lineas: decisiones,
       });
-      setActual({ id: actual.id, version: resultado.version, lineas: resultado.lineas });
+      setActual({ ...actual, version: resultado.version, lineas: resultado.lineas });
       setAviso("Autorización registrada.");
     });
   }
@@ -185,10 +186,10 @@ export function Solicitudes({ sede, token, roles, ubicaciones }: {
     {actual && <>
       <p className="referencia-solicitud">Referencia <strong>{actual.id}</strong> · Versión {actual.version}</p>
       <div className="tabla-inventario" tabIndex={0} role="region" aria-label="Cantidades por línea">
-        <table><thead><tr><th>Producto</th><th>Solicitadas</th><th>Autorizadas</th><th>Rechazadas</th><th>Por decidir</th></tr></thead>
+        <table><thead><tr><th>Producto</th><th>Solicitadas</th><th>Autorizadas</th><th>Rechazadas</th><th>Por decidir</th><th>Entregadas</th><th>Autorizadas pendientes</th></tr></thead>
           <tbody>{actual.lineas.map(l => <tr key={l.lineaId}>
             <th scope="row">{productos.find(p => p.id === l.productoId)?.descripcion ?? l.productoId}</th>
-            <td>{l.solicitadas}</td><td>{l.autorizadas}</td><td>{l.rechazadas}</td><td>{l.porDecidir}</td>
+            <td>{l.solicitadas}</td><td>{l.autorizadas}</td><td>{l.rechazadas}</td><td>{l.porDecidir}</td><td>{l.entregadas}</td><td>{l.autorizadasPendientes}</td>
           </tr>)}</tbody></table>
       </div>
       {autoriza && actual.lineas.some(l => l.porDecidir > 0) && <form key={actual.id + ":" + actual.version} className="form-inventario decision-solicitud" onSubmit={decidir}>
@@ -211,6 +212,14 @@ export function Solicitudes({ sede, token, roles, ubicaciones }: {
           <button className="confirmar-inventario" type="submit" disabled={!ubicaciones.length}>Guardar decisión</button>
         </fieldset>
       </form>}
+      {roles.includes("farmacia") && <Despacho key={actual.id} ruta={ruta + "/" + actual.id} token={token}
+        actor={actor} solicitud={actual} ubicaciones={ubicaciones} actualizar={() => {
+          actualizarStock();
+          void enviar<Solicitud>(ruta + "/" + actual.id, token).then(
+            siguiente => setActual(vigente => vigente?.id === siguiente.id && vigente.version <= siguiente.version ? siguiente : vigente),
+            () => setError("Actualiza el seguimiento para consultar los saldos vigentes."),
+          );
+        }} />}
     </>}
   </section>;
 }

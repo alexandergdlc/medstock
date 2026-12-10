@@ -75,3 +75,10 @@ button:disabled { opacity: .7; cursor: wait; }
 .solicitudes .cabecera-inventario h2 { margin: 0; }
 .solicitudes .linea-solicitud, .decision-solicitud { margin-top: .85rem; }
 .referencia-solicitud { overflow-wrap: anywhere; }
+
+.despacho-panel { margin-top: 1.5rem; padding: 1rem; border: 1px solid #c8d7d5; border-left: 4px solid #164941; background: #f4f8f7; }
+.despacho-panel .cabecera-inventario { margin-top: 0; }
+.despacho-panel .tabla-inventario { background: white; }
+.despacho-panel td ol { min-width: 13rem; padding-left: 1.1rem; margin: 0; }
+.despacho-aviso { background: #e7f0ee; padding: .75rem 1rem; margin: .75rem 0; overflow-wrap: anywhere; }
+.despacho-aviso :is(p, h4) { margin: .35rem 0; }
