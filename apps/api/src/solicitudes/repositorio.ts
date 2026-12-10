@@ -16,14 +16,20 @@ function actores(sql: Sql, identidad: Identidad, sede: string) {
 }
 
 function saldos(sql: Sql, id: string) {
-  return sql<{ lineaId: number; productoId: string; solicitadas: number; autorizadas: number; rechazadas: number; porDecidir: number }[]>`
+  return sql<{ lineaId: number; productoId: string; solicitadas: number; autorizadas: number; rechazadas: number; porDecidir: number; entregadas: number; autorizadasPendientes: number }[]>`
     SELECT l.id AS "lineaId", l.producto_id AS "productoId", l.solicitadas,
       coalesce(sum(a.autorizadas), 0)::int AS autorizadas, coalesce(sum(a.rechazadas), 0)::int AS rechazadas,
-      (l.solicitadas - coalesce(sum(a.autorizadas + a.rechazadas), 0))::int AS "porDecidir"
+      (l.solicitadas - coalesce(sum(a.autorizadas + a.rechazadas), 0))::int AS "porDecidir",
+      coalesce(d.entregadas, 0)::int AS entregadas,
+      (coalesce(sum(a.autorizadas), 0) - coalesce(d.entregadas, 0))::int AS "autorizadasPendientes"
     FROM medstock.lineas_solicitud l
     LEFT JOIN medstock.lineas_autorizacion a ON a.solicitud_id = l.solicitud_id AND a.linea_id = l.id
+    LEFT JOIN LATERAL (
+      SELECT sum(x.unidades) AS entregadas FROM medstock.salidas_lote x
+      WHERE x.solicitud_id = l.solicitud_id AND x.linea_id = l.id
+    ) d ON true
     WHERE l.solicitud_id = ${id}::uuid
-    GROUP BY l.id, l.producto_id, l.solicitadas ORDER BY l.id
+    GROUP BY l.id, l.producto_id, l.solicitadas, d.entregadas ORDER BY l.id
   `;
 }
 
@@ -49,7 +55,7 @@ export function crearSolicitud(conexion: Conexion, identidad: Identidad, sede: s
     await tx`INSERT INTO medstock.lineas_solicitud ${tx(datos.lineas.map((linea, indice) => ({
       solicitud_id: nueva.id, id: indice + 1, producto_id: linea.productoId, solicitadas: linea.unidadesSolicitadas,
     })))}`;
-    return { ...nueva, seguimiento: nueva.id, lineas: await saldos(tx, nueva.id) };
+    return { ...nueva, seguimiento: nueva.id, solicitanteId: solicitante.id, lineas: await saldos(tx, nueva.id) };
   }));
 }
 
@@ -57,7 +63,7 @@ export function leerSolicitud(conexion: Conexion, identidad: Identidad, sede: st
   return conConexion(conexion, async sql => {
     const [fila] = await sql<{ resultado: object }[]>`
       SELECT json_build_object(
-        'id', s.id, 'seguimiento', s.id, 'version', s.version, 'servicioDestinoId', s.servicio_id,
+        'id', s.id, 'seguimiento', s.id, 'version', s.version, 'servicioDestinoId', s.servicio_id, 'solicitanteId', s.solicitante_id,
         'lineas', (SELECT json_agg(l) FROM (${saldos(sql, id)}) l)
       ) AS resultado
       FROM medstock.solicitudes s

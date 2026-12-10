@@ -28,6 +28,7 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
   const [acceso, setAcceso] = useState<AccesoMedStock | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [stockRevision, setStockRevision] = useState(0);
   const [sede, setSede] = useState("");
   const [consultaUbicaciones, setUbicaciones] = useState<{ sede: string; items: Ubicacion[] } | null>(null);
   const [errorUbicaciones, setErrorUbicaciones] = useState("");
@@ -88,10 +89,11 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 : !ubicaciones ? <p role="status">Consultando ubicaciones…</p>
                   : ubicaciones.length ? <ul>{ubicaciones.map((u) => <li key={u.id}>{u.nombre}</li>)}</ul>
                     : <p>Esta sede no tiene ubicaciones activas.</p>)}
-              {sedeActiva && <Inventario key={sedeActiva} sede={sedeActiva} token={token}
+              {sedeActiva && <Inventario key={sedeActiva + "/" + stockRevision} sede={sedeActiva} token={token}
                 roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
                 ubicaciones={ubicaciones ?? []} />}
               {sedeActiva && <Solicitudes key={"solicitudes-" + sedeActiva} sede={sedeActiva} token={token}
+                actor={acceso.actorId} actualizarStock={() => setStockRevision(n => n + 1)}
                 roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
                 ubicaciones={ubicaciones ?? []} />}
             </>}
