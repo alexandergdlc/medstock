@@ -1,3 +1,4 @@
+import { AuditoriaDespachos } from "./auditoria";
 import { Solicitudes } from "./solicitudes";
 import { Inventario } from "./inventario";
 import { useEffect, useState } from "react";
@@ -96,6 +97,8 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 actor={acceso.actorId} actualizarStock={() => setStockRevision(n => n + 1)}
                 roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
                 ubicaciones={ubicaciones ?? []} />}
+              {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva && (a.rol === "auditor" || a.rol === "farmacia"))
+                && <AuditoriaDespachos key={"auditoria-" + sedeActiva} sede={sedeActiva} token={token} ubicaciones={ubicaciones ?? []} />}
             </>}
     </section>
   );

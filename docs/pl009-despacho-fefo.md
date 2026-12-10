@@ -32,6 +32,15 @@ la aplicación reenvió la misma clave y el mismo contenido, recuperó la
 constancia y mostró 8 unidades pendientes.
 
 El primer recorrido opera con un solo origen autorizado por despacho. Quedan
-pendientes la validación de la pantalla en el Worker de ensayo, la consulta de
-auditoría para roles independientes y la validación operativa de la evidencia
+pendientes la validación de la pantalla en el Worker de ensayo, la validación operativa de la evidencia
 de aceptación.
+
+## Auditoría por sede
+
+La consulta `GET /api/sedes/{sedeId}/despachos/{despachoId}/auditoria`
+lee el evento confirmado y sus movimientos por lote. Comprueba la identidad
+y la asignación activa de Auditor o Farmacia en la sede de origen. Una sede
+distinta, una asignación revocada y una constancia fuera de alcance reciben
+la misma respuesta HTTP 403. La pantalla consulta por número de constancia
+desde **Mi acceso**. La verificación independiente de la integridad de la
+cadena de auditoría (RN-025) sigue pendiente.

@@ -82,3 +82,7 @@ button:disabled { opacity: .7; cursor: wait; }
 .despacho-panel td ol { min-width: 13rem; padding-left: 1.1rem; margin: 0; }
 .despacho-aviso { background: #e7f0ee; padding: .75rem 1rem; margin: .75rem 0; overflow-wrap: anywhere; }
 .despacho-aviso :is(p, h4) { margin: .35rem 0; }
+
+.detalle-auditoria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .7rem 1.2rem; }
+.detalle-auditoria dt { font-weight: 700; }
+.detalle-auditoria dd { margin: 0; overflow-wrap: anywhere; }
