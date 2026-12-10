@@ -1,4 +1,4 @@
-import { autorizarSolicitud, crearSolicitud, leerSolicitud } from "./solicitudes/repositorio.ts";
+import { autorizarSolicitud, crearSolicitud, leerSolicitud, listarServicios } from "./solicitudes/repositorio.ts";
 import { crearApi } from "./api.ts";
 import { leerAcceso, leerUbicaciones, type ConexionHyperdrive } from "./acceso/repositorio.ts";
 import { crearVerificador } from "./acceso/sesion.ts";
@@ -53,6 +53,7 @@ export default {
       leerUbicaciones: (identidad, sede) =>
         observarDependencia("postgresql", () => leerUbicaciones(env.HYPERDRIVE, identidad, sede)),
       solicitudes: {
+        servicios: (identidad, sede) => observarDependencia("solicitudes", () => listarServicios(env.HYPERDRIVE, identidad, sede)),
         crear: (identidad, sede, datos) => observarDependencia("solicitudes", () => crearSolicitud(env.HYPERDRIVE, identidad, sede, datos)),
         leer: (identidad, sede, id) => observarDependencia("solicitudes", () => leerSolicitud(env.HYPERDRIVE, identidad, sede, id)),
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),

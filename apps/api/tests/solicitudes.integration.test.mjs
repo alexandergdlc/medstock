@@ -4,7 +4,7 @@ import { test } from "node:test";
 import postgres from "postgres";
 import { crearApi } from "../src/api.ts";
 import { consultarExistencias } from "../src/inventario/repositorio.ts";
-import { autorizarSolicitud, crearSolicitud, leerSolicitud } from "../src/solicitudes/repositorio.ts";
+import { autorizarSolicitud, crearSolicitud, leerSolicitud, listarServicios } from "../src/solicitudes/repositorio.ts";
 
 function conexionQa(variable) {
   const url = new URL(process.env[variable]);
@@ -47,6 +47,7 @@ test("PL-008 solicita 100, autoriza 80 y deja 20 por decidir sin mover stock", a
     leerAcceso: async () => null,
     leerUbicaciones: async () => null,
     solicitudes: {
+      servicios: (...args) => listarServicios(conexion, ...args),
       crear: (...args) => crearSolicitud(conexion, ...args),
       leer: (...args) => leerSolicitud(conexion, ...args),
       autorizar: (...args) => autorizarSolicitud(conexion, ...args),
@@ -62,6 +63,9 @@ test("PL-008 solicita 100, autoriza 80 y deja 20 por decidir sin mover stock", a
   const stock = () => consultarExistencias(conexion, { emisor, sujeto: identidades.farmacia }, "sede-03", "");
   const antes = await stock();
   assert.equal(antes.items.find(i => i.lote === "QA-PL008").cantidad, "120");
+  const servicios = await pedir("", "solicita");
+  assert.equal(servicios.status, 200);
+  assert.deepEqual(await servicios.json(), { servicios: [{ id: "qa-servicio", nombre: "Servicio sintético" }] });
   const pedido = { servicioDestinoId: "qa-servicio", lineas: [{ productoId: "qa-pl008-insumo", unidadesSolicitadas: 100 }] };
   assert.equal((await pedir("", "otro", pedido)).status, 403);
   assert.equal((await pedir("", "solicita", { ...pedido, lineas: [...pedido.lineas, ...pedido.lineas] })).status, 400);

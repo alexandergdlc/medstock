@@ -1,3 +1,4 @@
+import { Solicitudes } from "./solicitudes";
 import { Inventario } from "./inventario";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -88,6 +89,9 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                   : ubicaciones.length ? <ul>{ubicaciones.map((u) => <li key={u.id}>{u.nombre}</li>)}</ul>
                     : <p>Esta sede no tiene ubicaciones activas.</p>)}
               {sedeActiva && <Inventario key={sedeActiva} sede={sedeActiva} token={token}
+                roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
+                ubicaciones={ubicaciones ?? []} />}
+              {sedeActiva && <Solicitudes key={"solicitudes-" + sedeActiva} sede={sedeActiva} token={token}
                 roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
                 ubicaciones={ubicaciones ?? []} />}
             </>}

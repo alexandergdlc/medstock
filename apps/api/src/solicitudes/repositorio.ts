@@ -112,3 +112,15 @@ export function autorizarSolicitud(
     return { id: decision.id, version, lineas: await saldos(tx, id) };
   }));
 }
+
+export function listarServicios(conexion: Conexion, identidad: Identidad, sede: string) {
+  return conConexion(conexion, async sql => {
+    const servicios = await sql<{ id: string; nombre: string }[]>`
+      SELECT s.id, s.nombre FROM (${actores(sql, identidad, sede)}) a
+      JOIN medstock.asignaciones_servicio x ON x.trabajador_id = a.id AND x.sede_id = ${sede} AND x.activa
+      JOIN medstock.servicios s ON s.sede_id = x.sede_id AND s.id = x.servicio_id AND s.activo
+      WHERE a.rol = 'solicitante' ORDER BY s.nombre, s.id
+    `;
+    return { servicios };
+  });
+}

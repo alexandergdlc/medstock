@@ -8,6 +8,7 @@ type Dependencias = {
   leerAcceso(identidad: Identidad): Promise<Acceso | null>;
   leerUbicaciones(identidad: Identidad, sede: string): Promise<Ubicacion[] | null>;
   solicitudes?: {
+    servicios?(identidad: Identidad, sede: string): Promise<unknown>;
     crear(identidad: Identidad, sede: string, datos: ReturnType<typeof solicitud>): Promise<unknown>;
     leer(identidad: Identidad, sede: string, id: string): Promise<unknown>;
     autorizar(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof autorizacion>): Promise<unknown>;
@@ -32,7 +33,7 @@ export function crearApi(dependencias: Dependencias) {
     if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = demanda ? [demanda[2] && !demanda[3] ? "GET" : "POST"] : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -58,7 +59,9 @@ export function crearApi(dependencias: Dependencias) {
         if (id && !uuid.test(id)) return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
         const modulo = dependencias.solicitudes;
         if (!modulo) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
-        const resultado = decidir
+        const resultado = !id && request.method === "GET"
+          ? await modulo.servicios?.(identidad, sedeDemanda) ?? { servicios: [] }
+          : decidir
           ? await modulo.autorizar(identidad, sedeDemanda, id, autorizacion(await leerJson(request)))
           : id ? await modulo.leer(identidad, sedeDemanda, id)
             : await modulo.crear(identidad, sedeDemanda, solicitud(await leerJson(request)));
