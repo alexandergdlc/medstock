@@ -134,3 +134,21 @@ export function cerrarReserva(
     return { repetida: false, reserva: await detalle(tx, id, sede, solicitud) };
   }));
 }
+
+export function listarReservas(conexion: Conexion, identidad: Identidad, sede: string, solicitud: string) {
+  return conConexion(conexion, async sql => {
+    if (!await ambito(sql, identidad, sede, solicitud, false, ["farmacia", "auditor", "responsable_farmaceutico"])) return null;
+    const items = await sql`
+      SELECT r.id AS "reservaId", r.creada_en AS "creadaEn", r.vence_en AS "venceEn",
+        c.tipo AS cierre, coalesce(v.unidades, 0)::int AS vigentes
+      FROM medstock.reservas r
+      LEFT JOIN medstock.cierres_reserva c ON c.reserva_id = r.id
+      LEFT JOIN LATERAL (
+        SELECT sum(x.remanente) AS unidades FROM medstock.compromisos_vigentes x WHERE x.reserva_id = r.id
+      ) v ON true
+      WHERE r.solicitud_id = ${solicitud}::uuid AND r.sede_id = ${sede}
+      ORDER BY r.creada_en DESC, r.id DESC LIMIT 50
+    `;
+    return { items };
+  });
+}

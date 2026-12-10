@@ -1,3 +1,4 @@
+import type { ReservaActiva } from "./reservas";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -60,11 +61,12 @@ function recuperarLocal(llave: string): Intento | null {
   }
 }
 
-export function Despacho({ ruta, token, actor, solicitud, ubicaciones, actualizar }: {
+export function Despacho({ ruta, token, actor, solicitud, ubicaciones, actualizar, reserva }: {
   ruta: string; token: string; actor: string;
   solicitud: { id: string; version: number; solicitanteId?: string; lineas: Pendiente[] };
   ubicaciones: { id: string; nombre: string }[];
   actualizar: () => void;
+  reserva: ReservaActiva | null;
 }) {
   const llave = "medstock.despacho/" + actor + ruta;
   const [intento, setIntento] = useState(() => recuperarLocal(llave));
@@ -74,7 +76,11 @@ export function Despacho({ ruta, token, actor, solicitud, ubicaciones, actualiza
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const [abierto, setAbierto] = useState(Boolean(intento));
-  const pendientes = solicitud.lineas.filter(l => l.autorizadasPendientes > 0);
+  const reservadas = new Map<number, number>();
+  for (const linea of reserva?.lineas ?? []) reservadas.set(linea.lineaId, (reservadas.get(linea.lineaId) ?? 0) + linea.vigentes);
+  const pendientes = solicitud.lineas.map(l => ({
+    ...l, maximo: reserva ? Math.min(l.autorizadasPendientes, reservadas.get(l.lineaId) ?? 0) : l.autorizadasPendientes,
+  })).filter(l => l.maximo > 0);
   const nombre = (id: string) => ubicaciones.find(u => u.id === id)?.nombre ?? id;
   const planVigente = plan?.versionSolicitud === solicitud.version ? plan : null;
 
@@ -98,7 +104,7 @@ export function Despacho({ ruta, token, actor, solicitud, ubicaciones, actualiza
       return;
     }
     void operar(async () => {
-      setPlan(await pedir<Propuesta>(ruta + "/propuestas-despacho", token, { versionSolicitud: solicitud.version, lineas }));
+      setPlan(await pedir<Propuesta>(ruta + "/propuestas-despacho", token, { versionSolicitud: solicitud.version, reservaId: reserva?.reservaId, lineas }));
     });
   }
 
@@ -173,6 +179,7 @@ export function Despacho({ ruta, token, actor, solicitud, ubicaciones, actualiza
       </button>
     </div>
     {abierto && <>
+      {reserva && <p>Despacho desde la reserva <strong>{reserva.reservaId}</strong>.</p>}
       {error && <p role="alert">{error}</p>}
       {intento && <aside className="despacho-aviso">
         <p role="status">Confirmación por verificar. Conserva la clave <strong>{intento.clave}</strong>.</p>
@@ -181,9 +188,9 @@ export function Despacho({ ruta, token, actor, solicitud, ubicaciones, actualiza
       {!intento && pendientes.length > 0 && <form key={solicitud.version} className="form-inventario" onSubmit={evaluar}>
         <fieldset disabled={ocupado}><legend>Evaluar disponibilidad</legend>
           <div className="campos-inventario">{pendientes.map(l => <label key={l.lineaId}>
-            {l.productoId} · {l.autorizadasPendientes} autorizadas pendientes
-            <input name={"evaluar-" + l.lineaId} type="number" min={0} max={l.autorizadasPendientes}
-              step={1} defaultValue={l.autorizadasPendientes} required />
+            {l.productoId} · {l.maximo} {reserva ? "reservadas" : "autorizadas pendientes"}
+            <input name={"evaluar-" + l.lineaId} type="number" min={0} max={l.maximo}
+              step={1} defaultValue={l.maximo} required />
           </label>)}</div>
           <button type="submit">Evaluar lotes</button>
         </fieldset>

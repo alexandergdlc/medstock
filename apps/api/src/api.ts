@@ -16,6 +16,7 @@ type Dependencias = {
     autorizar(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof autorizacion>): Promise<unknown>;
   };
   reservas?: {
+    listar(identidad: Identidad, sede: string, solicitud: string): Promise<unknown>;
     crear(identidad: Identidad, sede: string, solicitud: string, clave: string, datos: ReturnType<typeof reserva>): Promise<{ repetida: boolean; reserva: object | null } | null>;
     leer(identidad: Identidad, sede: string, solicitud: string, id: string): Promise<unknown>;
     cerrar(identidad: Identidad, sede: string, solicitud: string, id: string, datos: ReturnType<typeof cierre>): Promise<{ repetida: boolean; reserva: object | null } | null>;
@@ -50,7 +51,7 @@ export function crearApi(dependencias: Dependencias) {
     if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = compromiso ? [compromiso[3] && !compromiso[4] ? "GET" : "POST"] : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -187,6 +188,8 @@ async function manejarReserva(
     resultado = cerrada?.reserva ?? null;
   } else if (id) {
     resultado = await modulo.leer(identidad, sede, solicitud, id);
+  } else if (request.method === "GET") {
+    resultado = await modulo.listar(identidad, sede, solicitud);
   } else {
     const clave = request.headers.get("Idempotency-Key");
     if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");

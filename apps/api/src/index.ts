@@ -1,4 +1,4 @@
-import { cerrarReserva, crearReserva, leerReserva } from "./reservas/repositorio.ts";
+import { cerrarReserva, crearReserva, leerReserva, listarReservas } from "./reservas/repositorio.ts";
 import { leerAuditoriaDespacho } from "./auditoria/despachos.ts";
 import { confirmarDespacho, consentir, proponer, recuperarDespacho } from "./despachos/repositorio.ts";
 import { autorizarSolicitud, crearSolicitud, leerSolicitud, listarServicios } from "./solicitudes/repositorio.ts";
@@ -64,6 +64,7 @@ export default {
       },
       auditarDespacho: (...args) => observarDependencia("auditoria_despacho", () => leerAuditoriaDespacho(env.HYPERDRIVE, ...args)),
       reservas: {
+        listar: (...args) => observarDependencia("reservas", () => listarReservas(env.HYPERDRIVE, ...args)),
         crear: (...args) => observarDependencia("reservas", () => crearReserva(env.HYPERDRIVE, ...args, Number(env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS))),
         leer: (...args) => observarDependencia("reservas", () => leerReserva(env.HYPERDRIVE, ...args)),
         cerrar: (...args) => observarDependencia("reservas", () => cerrarReserva(env.HYPERDRIVE, ...args)),
