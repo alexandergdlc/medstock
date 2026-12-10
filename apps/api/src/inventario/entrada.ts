@@ -2,8 +2,13 @@ const identificador = /^[a-z0-9-]{1,64}$/;
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 export class ErrorInventario extends Error {
-  constructor(readonly codigo: string, readonly status = 400) {
+  readonly codigo: string;
+  readonly status: number;
+
+  constructor(codigo: string, status = 400) {
     super(codigo);
+    this.codigo = codigo;
+    this.status = status;
   }
 }
 
