@@ -29,6 +29,9 @@ const configuracion = {
   vars: {
     MEDSTOCK_AUTH_ISSUER: `${url}/auth/v1`,
     MEDSTOCK_AUTH_PUBLIC_KEY: clave,
+    ...(process.env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS && {
+      MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS: process.env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS,
+    }),
   },
   hyperdrive: [{ binding: "HYPERDRIVE", id: hyperdrive }],
   observability: { enabled: true },

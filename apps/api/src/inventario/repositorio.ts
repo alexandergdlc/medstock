@@ -117,12 +117,20 @@ export function consultarExistencias(conexion: Conexion, identidad: Identidad, s
           l.ubicacion_id AS "ubicacionId", l.producto_id AS "productoId", p.descripcion, l.lote,
           to_char(k.vence, 'YYYY-MM-DD') AS vence, l.condicion, l.cantidad::text AS cantidad,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
-                 AND k.vence > (CURRENT_TIMESTAMP AT TIME ZONE a.zona_horaria)::date
-               THEN l.cantidad::text ELSE '0' END AS disponible
+                 AND k.vence > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+               THEN l.cantidad::text ELSE '0' END AS elegible,
+          CASE WHEN l.condicion = 'utilizable' THEN c.total::text ELSE '0' END AS comprometido,
+          CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
+                 AND k.vence > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+               THEN greatest(l.cantidad - c.total, 0)::text ELSE '0' END AS disponible
         FROM autorizacion a CROSS JOIN medstock.saldo_lotes l
         JOIN medstock.lotes k ON k.producto_id = l.producto_id AND k.codigo = l.lote
         JOIN medstock.productos p ON p.id = l.producto_id
         JOIN medstock.ubicaciones u ON u.sede_id = l.sede_id AND u.id = l.ubicacion_id
+        CROSS JOIN LATERAL (
+          SELECT coalesce(sum(v.remanente),0) AS total FROM medstock.compromisos_vigentes v
+          WHERE v.sede_id = l.sede_id AND v.ubicacion_id = l.ubicacion_id AND v.producto_id = l.producto_id AND v.lote = l.lote
+        ) c
         WHERE l.sede_id = ${sede} AND l.cantidad > 0
       ), pagina AS (SELECT * FROM saldos WHERE cursor > ${cursor} ORDER BY cursor LIMIT 51)
       SELECT (SELECT COALESCE(json_agg(pagina ORDER BY cursor), '[]'::json) FROM pagina) AS filas FROM autorizacion

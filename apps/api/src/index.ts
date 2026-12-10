@@ -1,3 +1,4 @@
+import { cerrarReserva, crearReserva, leerReserva } from "./reservas/repositorio.ts";
 import { leerAuditoriaDespacho } from "./auditoria/despachos.ts";
 import { confirmarDespacho, consentir, proponer, recuperarDespacho } from "./despachos/repositorio.ts";
 import { autorizarSolicitud, crearSolicitud, leerSolicitud, listarServicios } from "./solicitudes/repositorio.ts";
@@ -8,6 +9,7 @@ import { confirmarSesion } from "./acceso/sesion-vigente.ts";
 import { confirmarRecepcion, consultarExistencias, listarCatalogo, registrarProducto } from "./inventario/repositorio.ts";
 
 type Configuracion = {
+  MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS?: string;
   MEDSTOCK_AUTH_ISSUER?: string;
   MEDSTOCK_AUTH_PUBLIC_KEY?: string;
   HYPERDRIVE?: ConexionHyperdrive;
@@ -61,6 +63,11 @@ export default {
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),
       },
       auditarDespacho: (...args) => observarDependencia("auditoria_despacho", () => leerAuditoriaDespacho(env.HYPERDRIVE, ...args)),
+      reservas: {
+        crear: (...args) => observarDependencia("reservas", () => crearReserva(env.HYPERDRIVE, ...args, Number(env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS))),
+        leer: (...args) => observarDependencia("reservas", () => leerReserva(env.HYPERDRIVE, ...args)),
+        cerrar: (...args) => observarDependencia("reservas", () => cerrarReserva(env.HYPERDRIVE, ...args)),
+      },
       despacho: {
         proponer: (...args) => observarDependencia("despacho", () => proponer(env.HYPERDRIVE, ...args)),
         consentir: (...args) => observarDependencia("despacho", () => consentir(env.HYPERDRIVE, ...args)),
