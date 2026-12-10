@@ -1,3 +1,4 @@
+import { autorizacion, solicitud } from "./solicitudes/entrada.ts";
 import type { Identidad } from "./acceso/sesion.ts";
 import type { Acceso, Ubicacion } from "./acceso/repositorio.ts";
 import { ErrorInventario, leerJson, producto, recepcion, uuid } from "./inventario/entrada.ts";
@@ -6,6 +7,11 @@ type Dependencias = {
   verificar(token: string): Promise<Identidad | null>;
   leerAcceso(identidad: Identidad): Promise<Acceso | null>;
   leerUbicaciones(identidad: Identidad, sede: string): Promise<Ubicacion[] | null>;
+  solicitudes?: {
+    crear(identidad: Identidad, sede: string, datos: ReturnType<typeof solicitud>): Promise<unknown>;
+    leer(identidad: Identidad, sede: string, id: string): Promise<unknown>;
+    autorizar(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof autorizacion>): Promise<unknown>;
+  };
   inventario?: {
     listarCatalogo(identidad: Identidad, sede: string, cursor: string): Promise<unknown>;
     registrarProducto(identidad: Identidad, sede: string, entrada: ReturnType<typeof producto>): Promise<unknown>;
@@ -22,10 +28,11 @@ export function crearApi(dependencias: Dependencias) {
     const ruta = url.pathname;
     const [, sede, recurso] = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/(ubicaciones|catalogo|recepciones|existencias)$/) ?? [];
 
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede) {
+    const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = demanda ? [demanda[2] && !demanda[3] ? "GET" : "POST"] : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -46,6 +53,19 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (demanda) {
+        const [, sedeDemanda, id, decidir] = demanda;
+        if (id && !uuid.test(id)) return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
+        const modulo = dependencias.solicitudes;
+        if (!modulo) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
+        const resultado = decidir
+          ? await modulo.autorizar(identidad, sedeDemanda, id, autorizacion(await leerJson(request)))
+          : id ? await modulo.leer(identidad, sedeDemanda, id)
+            : await modulo.crear(identidad, sedeDemanda, solicitud(await leerJson(request)));
+        return resultado === null
+          ? Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers })
+          : Response.json(resultado, { status: request.method === "POST" ? 201 : 200, headers });
+      }
       if (sede && recurso !== "ubicaciones") {
         return await manejarInventario(dependencias.inventario, request, url, identidad, sede, recurso);
       }
