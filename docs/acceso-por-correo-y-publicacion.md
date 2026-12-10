@@ -59,3 +59,16 @@ Se ejecutó el recorrido con una cuenta confirmada y el rol `farmacia` únicamen
 | Ubicaciones de `sede-01` reutilizando el token anterior | `401` | Worker, 20:56:18 Lima |
 
 La corrida verifica el acceso por sede y el rechazo del token después del cierre. La capacidad, los percentiles y la recuperación ante interrupciones requieren ensayos adicionales. [Escenarios de calidad y perfil de carga](../specs/analisis/06-calidad-y-validacion/16-drivers-y-escenarios-de-calidad.md)
+
+### Despliegue de PL-007 y reconexión
+
+La integración del [PR #31](https://github.com/alexandergdlc/medstock/pull/31)
+publicó PL-007 manualmente en `medstock-app-ensayo` porque Workers Builds
+indicaba que la aplicación de GitHub estaba desconectada. La prueba del
+Worker publicado confirmó HTTP 200 en sede-01 y HTTP 403 en sede-02.
+[Resultado del ensayo](https://github.com/alexandergdlc/medstock/pull/31#issuecomment-7572792192)
+
+Para restablecer el disparador se volvió a conceder acceso a
+`alexandergdlc/medstock` en la instalación de Cloudflare Workers and Pages de
+GitHub. En Cloudflare se verificó la desaparición del aviso de desconexión y
+que `main` sigue seleccionada como rama de producción.
