@@ -1,26 +1,35 @@
 import type { Identidad } from "./acceso/sesion.ts";
 import type { Acceso, Ubicacion } from "./acceso/repositorio.ts";
+import { ErrorInventario, leerJson, producto, recepcion, uuid } from "./inventario/entrada.ts";
 
 type Dependencias = {
   verificar(token: string): Promise<Identidad | null>;
   leerAcceso(identidad: Identidad): Promise<Acceso | null>;
   leerUbicaciones(identidad: Identidad, sede: string): Promise<Ubicacion[] | null>;
+  inventario?: {
+    listarCatalogo(identidad: Identidad, sede: string, cursor: string): Promise<unknown>;
+    registrarProducto(identidad: Identidad, sede: string, entrada: ReturnType<typeof producto>): Promise<unknown>;
+    confirmarRecepcion(identidad: Identidad, sede: string, clave: string, entrada: ReturnType<typeof recepcion>): Promise<{ id: string; repetida: boolean } | null>;
+    consultarExistencias(identidad: Identidad, sede: string, cursor: string): Promise<unknown>;
+  };
 };
 
 const headers = { "Cache-Control": "no-store" };
 
 export function crearApi(dependencias: Dependencias) {
   return async (request: Request): Promise<Response> => {
-    const ruta = new URL(request.url).pathname;
-    const sede = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/ubicaciones$/)?.[1];
+    const url = new URL(request.url);
+    const ruta = url.pathname;
+    const [, sede, recurso] = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/(ubicaciones|catalogo|recepciones|existencias)$/) ?? [];
 
     if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    if (request.method !== "GET") {
+    const metodos = recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
-        { status: 405, headers: { ...headers, Allow: "GET" } },
+        { status: 405, headers: { ...headers, Allow: metodos.join(", ") } },
       );
     }
     if (ruta === "/api/health") {
@@ -37,6 +46,9 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (sede && recurso !== "ubicaciones") {
+        return await manejarInventario(dependencias.inventario, request, url, identidad, sede, recurso);
+      }
       const resultado = sede
         ? await dependencias.leerUbicaciones(identidad, sede)
         : await dependencias.leerAcceso(identidad);
@@ -44,8 +56,35 @@ export function crearApi(dependencias: Dependencias) {
         return Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers });
       }
       return Response.json(sede ? { ubicaciones: resultado } : resultado, { headers });
-    } catch {
+    } catch (error) {
+      if (error instanceof ErrorInventario) return Response.json({ codigo: error.codigo }, { status: error.status, headers });
       return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
     }
   };
+}
+
+async function manejarInventario(
+  inventario: Dependencias["inventario"], request: Request, url: URL, identidad: Identidad, sede: string, recurso: string,
+) {
+  if (!inventario) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
+  let resultado: unknown;
+  let status = 200;
+  if (request.method === "GET") {
+    const cursor = url.searchParams.get("cursor") ?? "";
+    if (cursor.length > 512 || /[\u0000-\u001f\u007f]/.test(cursor)) throw new ErrorInventario("CURSOR_INVALIDO");
+    resultado = recurso === "catalogo"
+      ? await inventario.listarCatalogo(identidad, sede, cursor)
+      : await inventario.consultarExistencias(identidad, sede, cursor);
+  } else if (recurso === "catalogo") {
+    resultado = await inventario.registrarProducto(identidad, sede, producto(await leerJson(request)));
+    status = 201;
+  } else {
+    const clave = request.headers.get("Idempotency-Key");
+    if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");
+    const recibida = await inventario.confirmarRecepcion(identidad, sede, clave, recepcion(await leerJson(request)));
+    resultado = recibida;
+    status = recibida?.repetida ? 200 : 201;
+  }
+  if (resultado === null) return Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers });
+  return Response.json(resultado, { status, headers });
 }
