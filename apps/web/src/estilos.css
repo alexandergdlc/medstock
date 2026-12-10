@@ -49,3 +49,25 @@ button:disabled { opacity: .7; cursor: wait; }
   .presentacion { min-height: auto; }
   .panel { margin: 1rem; }
 }
+
+.panel-operativo { max-width: 76rem; }
+.panel-operativo > select { max-width: 24rem; }
+.inventario { border-top: 2px solid #164941; margin-top: 1.6rem; padding-top: 1.5rem; }
+.inventario h2 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); }
+.vistas-inventario { display: flex; flex-wrap: wrap; gap: .45rem; }
+.vistas-inventario [aria-pressed="true"], .confirmar-inventario { background: #164941; color: white; }
+.cabecera-inventario, .acciones-inventario { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.cabecera-inventario { justify-content: space-between; margin: 1.2rem 0 .75rem; }
+.cabecera-inventario h3 { margin: 0; }
+.tabla-inventario { overflow-x: auto; border: 1px solid #c8d7d5; border-radius: 6px; }
+.tabla-inventario table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.tabla-inventario thead { background: #e7f0ee; }
+.tabla-inventario th, .tabla-inventario td { padding: .7rem .85rem; border-bottom: 1px solid #d8e5e2; }
+.tabla-inventario tbody tr:last-child > * { border-bottom: 0; }
+.tabla-inventario small { display: block; font-weight: 400; }
+.form-inventario fieldset { min-width: 0; margin: 0 0 1rem; padding: 1rem; border: 1px solid #c8d7d5; border-radius: 6px; }
+.form-inventario legend { padding: 0 .4rem; font-weight: 700; }
+.campos-inventario { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .7rem 1rem; }
+.campos-inventario label { margin: 0; }
+.campos-inventario :is(input, select) { margin-top: .25rem; }
+.form-inventario fieldset button, .mas-inventario { margin-top: 1rem; }

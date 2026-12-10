@@ -1,3 +1,4 @@
+import { Inventario } from "./inventario";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 
@@ -27,14 +28,13 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [sede, setSede] = useState("");
-  const [ubicaciones, setUbicaciones] = useState<Ubicacion[] | null>(null);
+  const [consultaUbicaciones, setUbicaciones] = useState<{ sede: string; items: Ubicacion[] } | null>(null);
   const [errorUbicaciones, setErrorUbicaciones] = useState("");
 
   useEffect(() => {
     if (cerrando) return;
     const control = new AbortController();
     setError("");
-    setAcceso(null);
     consultar<AccesoMedStock>("/api/sesion", token, control.signal).then(
       (datos) => { if (!control.signal.aborted) setAcceso(datos); },
       (fallo: Error) => { if (!control.signal.aborted) setError(fallo.message); },
@@ -51,16 +51,17 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
     consultar<{ ubicaciones: Ubicacion[] }>(
       "/api/sedes/" + encodeURIComponent(sedeActiva) + "/ubicaciones", token, control.signal,
     ).then(
-      (datos) => { if (!control.signal.aborted) setUbicaciones(datos.ubicaciones); },
+      (datos) => { if (!control.signal.aborted) setUbicaciones({ sede: sedeActiva, items: datos.ubicaciones }); },
       (fallo: Error) => { if (!control.signal.aborted) setErrorUbicaciones(fallo.message); },
     );
     return () => control.abort();
   }, [sedeActiva, token, cerrando]);
 
+  const ubicaciones = consultaUbicaciones?.sede === sedeActiva ? consultaUbicaciones.items : null;
   if (cerrando) return <p className="panel" role="status">Cerrando el acceso…</p>;
 
   return (
-    <section className="panel" aria-labelledby="mi-acceso">
+    <section className="panel panel-operativo" aria-labelledby="mi-acceso">
       <h1 id="mi-acceso">Mi acceso</h1>
       {error
         ? <><p role="alert">{error}</p><button type="button" onClick={() => setRevision(revision + 1)}>Reintentar</button></>
@@ -74,7 +75,7 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 : <>
                     <ul className="asignaciones">{acceso.asignaciones.map(({ sedeId, rol }) =>
                       <li key={sedeId + "/" + rol}><strong>{sedeId}</strong><span>{roles[rol] ?? rol}</span></li>)}</ul>
-                    <label htmlFor="sede">Consultar ubicaciones de una sede</label>
+                    <label htmlFor="sede">Sede de trabajo</label>
                     <select id="sede" value={sedeActiva} onChange={(evento) => setSede(evento.target.value)}>
                       <option value="">Selecciona una sede</option>
                       {[...new Set(acceso.asignaciones.map((a) => a.sedeId))].map((id) =>
@@ -86,6 +87,9 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 : !ubicaciones ? <p role="status">Consultando ubicaciones…</p>
                   : ubicaciones.length ? <ul>{ubicaciones.map((u) => <li key={u.id}>{u.nombre}</li>)}</ul>
                     : <p>Esta sede no tiene ubicaciones activas.</p>)}
+              {sedeActiva && <Inventario key={sedeActiva} sede={sedeActiva} token={token}
+                roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
+                ubicaciones={ubicaciones ?? []} />}
             </>}
     </section>
   );

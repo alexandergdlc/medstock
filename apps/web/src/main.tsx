@@ -135,7 +135,7 @@ function Aplicacion() {
         </button>}
       </header>
       {sesion
-        ? <SesionActiva sesion={sesion} cerrando={cerrando} />
+        ? <SesionActiva key={sesion.user.id} sesion={sesion} cerrando={cerrando} />
         : <div className="entrada">
             <section className="presentacion" aria-labelledby="titulo">
               <h1 id="titulo">Inventario<br />por sede</h1>
