@@ -71,3 +71,7 @@ button:disabled { opacity: .7; cursor: wait; }
 .campos-inventario label { margin: 0; }
 .campos-inventario :is(input, select) { margin-top: .25rem; }
 .form-inventario fieldset button, .mas-inventario { margin-top: 1rem; }
+
+.solicitudes .cabecera-inventario h2 { margin: 0; }
+.solicitudes .linea-solicitud, .decision-solicitud { margin-top: .85rem; }
+.referencia-solicitud { overflow-wrap: anywhere; }
