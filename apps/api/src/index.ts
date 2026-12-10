@@ -1,3 +1,4 @@
+import { leerAuditoriaDespacho } from "./auditoria/despachos.ts";
 import { confirmarDespacho, consentir, proponer, recuperarDespacho } from "./despachos/repositorio.ts";
 import { autorizarSolicitud, crearSolicitud, leerSolicitud, listarServicios } from "./solicitudes/repositorio.ts";
 import { crearApi } from "./api.ts";
@@ -59,6 +60,7 @@ export default {
         leer: (identidad, sede, id) => observarDependencia("solicitudes", () => leerSolicitud(env.HYPERDRIVE, identidad, sede, id)),
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),
       },
+      auditarDespacho: (...args) => observarDependencia("auditoria_despacho", () => leerAuditoriaDespacho(env.HYPERDRIVE, ...args)),
       despacho: {
         proponer: (...args) => observarDependencia("despacho", () => proponer(env.HYPERDRIVE, ...args)),
         consentir: (...args) => observarDependencia("despacho", () => consentir(env.HYPERDRIVE, ...args)),

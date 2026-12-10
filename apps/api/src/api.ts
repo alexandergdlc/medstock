@@ -14,6 +14,7 @@ type Dependencias = {
     leer(identidad: Identidad, sede: string, id: string): Promise<unknown>;
     autorizar(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof autorizacion>): Promise<unknown>;
   };
+  auditarDespacho?(identidad: Identidad, sede: string, id: string): Promise<unknown>;
   despacho?: {
     proponer(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof propuesta>): Promise<unknown>;
     consentir(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof consentimiento>): Promise<unknown>;
@@ -38,10 +39,11 @@ export function crearApi(dependencias: Dependencias) {
 
     const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
     const salida = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/(propuestas-despacho|consentimientos-parciales|despachos|operaciones-despacho)(?:\/([^/]+))?$/);
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida) {
+    const auditoria = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/auditoria$/);
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -62,6 +64,17 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (auditoria) {
+        const [, sedeAuditoria, id] = auditoria;
+        if (!uuid.test(id)) return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
+        if (!dependencias.auditarDespacho) {
+          return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
+        }
+        const evento = await dependencias.auditarDespacho(identidad, sedeAuditoria, id);
+        return evento === null
+          ? Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers })
+          : Response.json(evento, { headers });
+      }
       if (salida) return await manejarDespacho(dependencias.despacho, request, identidad, salida);
       if (demanda) {
         const [, sedeDemanda, id, decidir] = demanda;
