@@ -1,11 +1,11 @@
 import { ErrorInventario, uuid } from "../inventario/entrada.ts";
 
-function objeto(valor: unknown): Record<string, unknown> {
+export function objeto(valor: unknown): Record<string, unknown> {
   if (!valor || typeof valor !== "object" || Array.isArray(valor)) throw new ErrorInventario("DATOS_INVALIDOS");
   return valor as Record<string, unknown>;
 }
 
-function entero(valor: unknown, maximo: number) {
+export function entero(valor: unknown, maximo: number) {
   if (typeof valor !== "number" || !Number.isInteger(valor) || valor < 1 || valor > maximo) {
     throw new ErrorInventario("CANTIDAD_INVALIDA");
   }
@@ -17,7 +17,7 @@ function id(valor: unknown) {
   return valor.toLowerCase();
 }
 
-function texto(valor: unknown, maximo: number) {
+export function texto(valor: unknown, maximo: number) {
   const limpio = typeof valor === "string" ? valor.trim() : "";
   if (!limpio || limpio.length > maximo || /[\u0000-\u001f\u007f]/.test(limpio)) throw new ErrorInventario("TEXTO_INVALIDO");
   return limpio;
@@ -25,7 +25,7 @@ function texto(valor: unknown, maximo: number) {
 
 export type Cantidad = { lineaId: number; unidades: number };
 
-function lineas(datos: Record<string, unknown>, campo: string): Cantidad[] {
+export function lineas(datos: Record<string, unknown>, campo: string): Cantidad[] {
   if (!Array.isArray(datos.lineas) || !datos.lineas.length || datos.lineas.length > 25) {
     throw new ErrorInventario("LINEAS_INVALIDAS");
   }
@@ -39,7 +39,7 @@ function lineas(datos: Record<string, unknown>, campo: string): Cantidad[] {
 
 export function propuesta(valor: unknown) {
   const datos = objeto(valor);
-  return { versionSolicitud: entero(datos.versionSolicitud, 2_147_483_646), lineas: lineas(datos, "unidadesSolicitadasParaSalida") };
+  return { versionSolicitud: entero(datos.versionSolicitud, 2_147_483_646), reservaId: datos.reservaId == null ? null : id(datos.reservaId), lineas: lineas(datos, "unidadesSolicitadasParaSalida") };
 }
 
 export function consentimiento(valor: unknown) {

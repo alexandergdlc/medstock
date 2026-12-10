@@ -9,7 +9,7 @@ type Producto = {
 };
 type Saldo = {
   cursor: string; ubicacionId: string; descripcion: string; lote: string;
-  vence: string; condicion: string; cantidad: string; disponible: string;
+  vence: string; condicion: string; cantidad: string; elegible?: string; comprometido?: string; disponible: string;
 };
 type Pagina<T> = { items: T[]; siguiente: string | null };
 type Ubicacion = { id: string; nombre: string };
@@ -189,10 +189,10 @@ export function Inventario({ sede, token, roles, ubicaciones }: {
           <td>{p.tipo === "medicamento" ? "Medicamento" : "Insumo"}</td><td>{p.fabricante}</td><td>{p.unidadBase}</td>
           <td>{p.presentaciones.map(pr => pr.id + " × " + pr.factor).join(", ")}</td></tr>)}</tbody>
       </table> : <table>
-        <thead><tr><th>Producto</th><th>Ubicación</th><th>Lote</th><th>Vencimiento</th><th>Condición</th><th>Total</th><th>Disponible</th></tr></thead>
+        <thead><tr><th>Producto</th><th>Ubicación</th><th>Lote</th><th>Vencimiento</th><th>Condición</th><th>Total</th><th>Elegible</th><th>Comprometido</th><th>Libre</th></tr></thead>
         <tbody>{saldos.map(s => <tr key={s.cursor}><th scope="row">{s.descripcion}</th>
           <td>{ubicaciones.find(u => u.id === s.ubicacionId)?.nombre ?? s.ubicacionId}</td><td>{s.lote}</td>
-          <td>{s.vence}</td><td>{condiciones[s.condicion] ?? s.condicion}</td><td>{s.cantidad}</td><td>{s.disponible}</td></tr>)}</tbody>
+          <td>{s.vence}</td><td>{condiciones[s.condicion] ?? s.condicion}</td><td>{s.cantidad}</td><td>{s.elegible ?? s.disponible}</td><td>{s.comprometido ?? "0"}</td><td>{s.disponible}</td></tr>)}</tbody>
       </table>}
     </div>}
     {siguiente && <button className="mas-inventario" type="button" disabled={cargando || enviando}

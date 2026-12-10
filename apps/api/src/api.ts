@@ -1,3 +1,4 @@
+import { cierre, reserva } from "./reservas/entrada.ts";
 import { confirmacion, consentimiento, propuesta } from "./despachos/entrada.ts";
 import { autorizacion, solicitud } from "./solicitudes/entrada.ts";
 import type { Identidad } from "./acceso/sesion.ts";
@@ -13,6 +14,11 @@ type Dependencias = {
     crear(identidad: Identidad, sede: string, datos: ReturnType<typeof solicitud>): Promise<unknown>;
     leer(identidad: Identidad, sede: string, id: string): Promise<unknown>;
     autorizar(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof autorizacion>): Promise<unknown>;
+  };
+  reservas?: {
+    crear(identidad: Identidad, sede: string, solicitud: string, clave: string, datos: ReturnType<typeof reserva>): Promise<{ repetida: boolean; reserva: object | null } | null>;
+    leer(identidad: Identidad, sede: string, solicitud: string, id: string): Promise<unknown>;
+    cerrar(identidad: Identidad, sede: string, solicitud: string, id: string, datos: ReturnType<typeof cierre>): Promise<{ repetida: boolean; reserva: object | null } | null>;
   };
   auditarDespacho?(identidad: Identidad, sede: string, id: string): Promise<unknown>;
   despacho?: {
@@ -40,10 +46,11 @@ export function crearApi(dependencias: Dependencias) {
     const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
     const salida = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/(propuestas-despacho|consentimientos-parciales|despachos|operaciones-despacho)(?:\/([^/]+))?$/);
     const auditoria = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/auditoria$/);
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria) {
+    const compromiso = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/reservas(?:\/([^/]+)(\/cierre)?)?$/);
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = compromiso ? [compromiso[3] && !compromiso[4] ? "GET" : "POST"] : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -64,6 +71,7 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (compromiso) return await manejarReserva(dependencias.reservas, request, identidad, compromiso);
       if (auditoria) {
         const [, sedeAuditoria, id] = auditoria;
         if (!uuid.test(id)) return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
@@ -158,6 +166,33 @@ async function manejarDespacho(
     const confirmado = await modulo.confirmar(identidad, sede, id, clave, confirmacion(await leerJson(request)));
     resultado = confirmado?.constancia ?? null;
     status = confirmado?.repetido ? 200 : 201;
+  }
+  return resultado === null
+    ? Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers })
+    : Response.json(resultado, { status, headers });
+}
+
+async function manejarReserva(
+  modulo: Dependencias["reservas"], request: Request, identidad: Identidad, ruta: RegExpMatchArray,
+) {
+  const [, sede, solicitud, id, termina] = ruta;
+  if (!uuid.test(solicitud) || (id && !uuid.test(id))) {
+    return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
+  }
+  if (!modulo) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
+  let resultado: unknown;
+  let status = 200;
+  if (termina) {
+    const cerrada = await modulo.cerrar(identidad, sede, solicitud, id, cierre(await leerJson(request)));
+    resultado = cerrada?.reserva ?? null;
+  } else if (id) {
+    resultado = await modulo.leer(identidad, sede, solicitud, id);
+  } else {
+    const clave = request.headers.get("Idempotency-Key");
+    if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");
+    const creada = await modulo.crear(identidad, sede, solicitud, clave, reserva(await leerJson(request)));
+    resultado = creada?.reserva ?? null;
+    status = creada?.repetida ? 200 : 201;
   }
   return resultado === null
     ? Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers })

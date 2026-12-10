@@ -9,13 +9,13 @@ type Ambito = { actor: string; version: number; servicio: string };
 type Linea = { lineaId: number; productoId: string; pendiente: number; origen: string };
 type Lote = { lote: string; vence: string; unidades: number };
 type Evaluada = { lineaId: number; productoId: string; pendiente: number; disponible: number; lotes: Lote[] };
-type Propuesta = { id: string; version: number; ubicacion: string; lineas: Evaluada[] };
+type Propuesta = { id: string; version: number; ubicacion: string; reservaId: string | null; lineas: Evaluada[] };
 
-function conflicto(codigo: string): never {
+export function conflicto(codigo: string): never {
   throw new ErrorInventario(codigo, 409);
 }
 
-async function ambito(sql: Sql, identidad: Identidad, sede: string, solicitud: string, bloquear = false) {
+export async function ambito(sql: Sql, identidad: Identidad, sede: string, solicitud: string, bloquear = false, roles = ["farmacia"]) {
   const [fila] = await sql<Ambito[]>`
     SELECT t.id AS actor, s.version, s.servicio_id AS servicio
     FROM medstock.solicitudes s
@@ -25,13 +25,13 @@ async function ambito(sql: Sql, identidad: Identidad, sede: string, solicitud: s
     JOIN medstock.trabajadores t ON t.id = i.trabajador_id AND t.activo
     WHERE s.id = ${solicitud}::uuid AND s.sede_id = ${sede}
       AND EXISTS (SELECT 1 FROM medstock.asignaciones_sede a WHERE a.sede_id = s.sede_id
-        AND a.trabajador_id = t.id AND a.rol = 'farmacia' AND a.activa)
+        AND a.trabajador_id = t.id AND a.rol IN ${sql(roles)} AND a.activa)
     ${bloquear ? sql`FOR UPDATE OF s` : sql``}
   `;
   return fila;
 }
 
-async function lineasVigentes(sql: Sql, id: string, cantidades: Cantidad[]) {
+export async function lineasVigentes(sql: Sql, id: string, cantidades: Cantidad[]) {
   const lineas = await sql<Linea[]>`
     SELECT l.id AS "lineaId", l.producto_id AS "productoId",
       (autorizado.total - entregado.total)::int AS pendiente, autorizado.origen
@@ -58,16 +58,25 @@ async function lineasVigentes(sql: Sql, id: string, cantidades: Cantidad[]) {
   return { lineas, ubicacion };
 }
 
-async function asignar(sql: Sql, sede: string, ubicacion: string, linea: Linea, cantidad: number) {
+export async function asignar(sql: Sql, sede: string, ubicacion: string, linea: Linea, cantidad: number, reservaId: string | null = null) {
   const filas = await sql<{ lote: string; vence: string; cantidad: string }[]>`
-    SELECT l.lote, to_char(k.vence, 'YYYY-MM-DD') AS vence, l.cantidad::text
+    SELECT l.lote, to_char(k.vence, 'YYYY-MM-DD') AS vence,
+      (CASE WHEN ${reservaId}::uuid IS NULL THEN greatest(l.cantidad - c.total, 0)
+            ELSE least(l.cantidad, c.para_reserva) END)::text AS cantidad
     FROM medstock.saldo_lotes l
     JOIN medstock.lotes k ON k.producto_id = l.producto_id AND k.codigo = l.lote
     JOIN medstock.sedes sd ON sd.id = l.sede_id AND sd.activa
     JOIN medstock.ubicaciones u ON u.sede_id = l.sede_id AND u.id = l.ubicacion_id AND u.activa
+    CROSS JOIN LATERAL (
+      SELECT coalesce(sum(v.remanente),0) AS total,
+             coalesce(sum(v.remanente) FILTER (WHERE v.reserva_id = ${reservaId}::uuid AND v.linea_id = ${linea.lineaId}),0) AS para_reserva
+      FROM medstock.compromisos_vigentes v
+      WHERE v.sede_id = l.sede_id AND v.ubicacion_id = l.ubicacion_id AND v.producto_id = l.producto_id AND v.lote = l.lote
+    ) c
     WHERE l.sede_id = ${sede} AND l.ubicacion_id = ${ubicacion} AND l.producto_id = ${linea.productoId}
       AND l.condicion = 'utilizable' AND l.cantidad > 0
-      AND k.vence > (CURRENT_TIMESTAMP AT TIME ZONE sd.zona_horaria)::date
+      AND k.vence > (statement_timestamp() AT TIME ZONE sd.zona_horaria)::date
+      AND (${reservaId}::uuid IS NULL OR c.para_reserva > 0)
     ORDER BY k.vence, l.primera_recepcion, l.lote
   `;
   let faltan = cantidad;
@@ -75,6 +84,7 @@ async function asignar(sql: Sql, sede: string, ubicacion: string, linea: Linea, 
   for (const fila of filas) {
     if (!faltan) break;
     const unidades = Math.min(faltan, Number(fila.cantidad));
+    if (unidades <= 0) continue;
     lotes.push({ lote: fila.lote, vence: fila.vence, unidades });
     faltan -= unidades;
   }
@@ -83,7 +93,7 @@ async function asignar(sql: Sql, sede: string, ubicacion: string, linea: Linea, 
 
 async function leerPropuesta(sql: Sql, propuestaId: string, sede: string, solicitud: string) {
   const [fila] = await sql<Propuesta[]>`
-    SELECT id, version, ubicacion_id AS ubicacion, lineas
+    SELECT id, version, ubicacion_id AS ubicacion, reserva_id AS "reservaId", lineas
     FROM medstock.propuestas_despacho
     WHERE id = ${propuestaId}::uuid AND sede_id = ${sede} AND solicitud_id = ${solicitud}::uuid
   `;
@@ -110,13 +120,14 @@ export function proponer(conexion: Conexion, identidad: Identidad, sede: string,
     if (permiso.version !== datos.versionSolicitud) conflicto("VERSION_OBSOLETA");
     const { lineas, ubicacion } = await lineasVigentes(tx, id, datos.lineas);
     await bloquearStock(tx, sede, ubicacion, lineas.map(l => l.productoId));
+    await verificarCompromisos(tx, id, lineas, datos.lineas, datos.reservaId);
     const evaluadas = [];
     for (const [indice, linea] of lineas.entries()) {
-      evaluadas.push(await asignar(tx, sede, ubicacion, linea, datos.lineas[indice].unidades));
+      evaluadas.push(await asignar(tx, sede, ubicacion, linea, datos.lineas[indice].unidades, datos.reservaId));
     }
     const [fila] = await tx<{ id: string }[]>`
-      INSERT INTO medstock.propuestas_despacho (solicitud_id, sede_id, ubicacion_id, version, lineas)
-      VALUES (${id}::uuid, ${sede}, ${ubicacion}, ${permiso.version}, ${tx.json(evaluadas)}) RETURNING id
+      INSERT INTO medstock.propuestas_despacho (solicitud_id, sede_id, ubicacion_id, version, lineas, reserva_id)
+      VALUES (${id}::uuid, ${sede}, ${ubicacion}, ${permiso.version}, ${tx.json(evaluadas)}, ${datos.reservaId}::uuid) RETURNING id
     `;
     return { propuestaId: fila.id, versionSolicitud: permiso.version, ubicacionOrigenId: ubicacion, lineas: evaluadas };
   }));
@@ -177,6 +188,7 @@ export function confirmarDespacho(
     const { lineas, ubicacion } = await lineasVigentes(tx, id, datos.lineas);
     if (ubicacion !== plan.ubicacion) conflicto("ORIGEN_AUTORIZADO_INCOMPATIBLE");
     await bloquearStock(tx, sede, ubicacion, lineas.map(l => l.productoId));
+    await verificarCompromisos(tx, id, lineas, datos.lineas, plan.reservaId);
     if (esParcial(plan, datos.lineas)) {
       const [evidencia] = await tx<{ aceptante: string }[]>`
         SELECT aceptante_id AS aceptante FROM medstock.consentimientos_parciales
@@ -187,7 +199,7 @@ export function confirmarDespacho(
     const entregas = [];
     for (const [indice, linea] of lineas.entries()) {
       const cantidad = datos.lineas[indice].unidades;
-      const seleccion = await asignar(tx, sede, ubicacion, linea, cantidad);
+      const seleccion = await asignar(tx, sede, ubicacion, linea, cantidad, plan.reservaId);
       if (seleccion.disponible !== cantidad) conflicto("STOCK_INSUFICIENTE");
       entregas.push({ ...seleccion, unidadesEntregadasEnDespacho: cantidad, autorizadasPendientes: linea.pendiente - cantidad });
     }
@@ -206,6 +218,18 @@ export function confirmarDespacho(
       despacho_id: despachoId, solicitud_id: id, linea_id: linea.lineaId,
       producto_id: linea.productoId, lote: lote.lote, unidades: lote.unidades,
     }))))}`;
+    if (plan.reservaId) {
+      const consumos = await tx`
+        INSERT INTO medstock.consumos_reserva (despacho_id, reserva_id, linea_id, lote)
+        SELECT x.despacho_id, v.reserva_id, x.linea_id, x.lote
+        FROM medstock.salidas_lote x JOIN medstock.compromisos_vigentes v
+          ON v.reserva_id = ${plan.reservaId}::uuid AND v.solicitud_id = x.solicitud_id
+          AND v.linea_id = x.linea_id AND v.lote = x.lote AND v.remanente >= x.unidades
+        WHERE x.despacho_id = ${despachoId}::uuid
+        RETURNING linea_id
+      `;
+      if (consumos.length !== entregas.reduce((n, linea) => n + linea.lotes.length, 0)) conflicto("RESERVA_NO_VIGENTE");
+    }
     await tx`UPDATE medstock.solicitudes SET version = ${version} WHERE id = ${id}::uuid`;
     return { repetido: false, constancia };
   }));
@@ -223,4 +247,23 @@ export function recuperarDespacho(conexion: Conexion, identidad: Identidad, sede
     if (!fila) throw new ErrorInventario("OPERACION_NO_ENCONTRADA", 404);
     return fila.constancia;
   }));
+}
+
+export async function verificarCompromisos(
+  sql: Sql, solicitud: string, lineas: Linea[], cantidades: Cantidad[], reservaId: string | null,
+) {
+  const reservadas = await sql<{ lineaId: number; total: number }[]>`
+    SELECT linea_id AS "lineaId", sum(remanente)::int AS total
+    FROM medstock.compromisos_vigentes
+    WHERE solicitud_id = ${solicitud}::uuid AND (${reservaId}::uuid IS NULL OR reserva_id = ${reservaId}::uuid)
+    GROUP BY linea_id
+  `;
+  const porLinea = new Map(reservadas.map(l => [l.lineaId, l.total]));
+  for (const [indice, l] of lineas.entries()) {
+    const reservado = porLinea.get(l.lineaId) ?? 0;
+    const maximo = reservaId ? reservado : l.pendiente - reservado;
+    if (cantidades[indice].unidades > maximo) {
+      conflicto(reservaId ? "RESERVA_NO_VIGENTE_O_INSUFICIENTE" : "SALDO_AUTORIZADO_COMPROMETIDO");
+    }
+  }
 }
