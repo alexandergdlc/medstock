@@ -13,9 +13,9 @@ export type ConexionHyperdrive = {
   database: string;
 };
 
-type Conexion = string | ConexionHyperdrive | undefined;
+export type Conexion = string | ConexionHyperdrive | undefined;
 
-async function conConexion<T>(
+export async function conConexion<T>(
   conexion: Conexion,
   consulta: (sql: ReturnType<typeof postgres>) => Promise<T>,
 ): Promise<T> {

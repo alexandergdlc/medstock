@@ -2,6 +2,7 @@ import { crearApi } from "./api.ts";
 import { leerAcceso, leerUbicaciones, type ConexionHyperdrive } from "./acceso/repositorio.ts";
 import { crearVerificador } from "./acceso/sesion.ts";
 import { confirmarSesion } from "./acceso/sesion-vigente.ts";
+import { confirmarRecepcion, consultarExistencias, listarCatalogo, registrarProducto } from "./inventario/repositorio.ts";
 
 type Configuracion = {
   MEDSTOCK_AUTH_ISSUER?: string;
@@ -50,6 +51,12 @@ export default {
         leerAcceso(env.HYPERDRIVE, identidad)),
       leerUbicaciones: (identidad, sede) =>
         observarDependencia("postgresql", () => leerUbicaciones(env.HYPERDRIVE, identidad, sede)),
+      inventario: {
+        listarCatalogo: (identidad, sede, cursor) => listarCatalogo(env.HYPERDRIVE, identidad, sede, cursor),
+        registrarProducto: (identidad, sede, producto) => registrarProducto(env.HYPERDRIVE, identidad, sede, producto),
+        confirmarRecepcion: (identidad, sede, clave, recepcion) => confirmarRecepcion(env.HYPERDRIVE, identidad, sede, clave, recepcion),
+        consultarExistencias: (identidad, sede, cursor) => consultarExistencias(env.HYPERDRIVE, identidad, sede, cursor),
+      },
     })(request);
   },
 };
