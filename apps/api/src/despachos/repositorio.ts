@@ -60,7 +60,7 @@ export async function lineasVigentes(sql: Sql, id: string, cantidades: Cantidad[
 
 export async function asignar(sql: Sql, sede: string, ubicacion: string, linea: Linea, cantidad: number, reservaId: string | null = null) {
   const filas = await sql<{ lote: string; vence: string; cantidad: string }[]>`
-    SELECT l.lote, to_char(k.vence, 'YYYY-MM-DD') AS vence,
+    SELECT l.lote, to_char(medstock.vence_operativo(sd.id,k.producto_id,k.codigo,k.vence), 'YYYY-MM-DD') AS vence,
       (CASE WHEN ${reservaId}::uuid IS NULL THEN greatest(l.cantidad - c.total, 0)
             ELSE least(l.cantidad, c.para_reserva) END)::text AS cantidad
     FROM medstock.saldo_lotes l
@@ -76,9 +76,9 @@ export async function asignar(sql: Sql, sede: string, ubicacion: string, linea: 
     WHERE l.sede_id = ${sede} AND l.ubicacion_id = ${ubicacion} AND l.producto_id = ${linea.productoId}
       AND l.condicion = 'utilizable' AND l.cantidad > 0
       AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
-      AND k.vence > (statement_timestamp() AT TIME ZONE sd.zona_horaria)::date
+      AND medstock.vence_operativo(sd.id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE sd.zona_horaria)::date
       AND (${reservaId}::uuid IS NULL OR c.para_reserva > 0)
-    ORDER BY k.vence, l.primera_recepcion, l.lote
+    ORDER BY medstock.vence_operativo(sd.id,k.producto_id,k.codigo,k.vence), l.primera_recepcion, l.lote
   `;
   let faltan = cantidad;
   const lotes: Lote[] = [];

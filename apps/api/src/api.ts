@@ -1,3 +1,4 @@
+import { decidirRedistribucion, filtrosInforme, interpretacion, politica, redistribucion } from "./planeamiento/entrada.ts";
 import { controlLote, decidirControl, filtrosAuditoria, loteControl, operacionControl } from "./controles/entrada.ts";
 import { devolucion, evaluacion } from "./devoluciones/entrada.ts";
 import { faltanteTraslado, recepcionTraslado, solicitudTraslado } from "./traslados/entrada.ts";
@@ -28,6 +29,14 @@ type Dependencias = {
     registrarFaltante?(identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof faltanteTraslado>): Promise<{ id: string; repetida: boolean } | null>;
     aprobarFaltante?(identidad: Identidad, sede: string, id: string, faltante: string): Promise<{ id: string; repetida: boolean } | null>;
     recibir(identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof recepcionTraslado>): Promise<{ id: string; repetida: boolean } | null>;
+  };
+  planeamiento?: {
+    informe(identidad: Identidad, datos: ReturnType<typeof filtrosInforme>): Promise<unknown>;
+    politica(identidad: Identidad, sede: string, clave: string, datos: ReturnType<typeof politica>): Promise<{ version:number; repetida:boolean } | null>;
+    interpretar(identidad: Identidad, sede: string, datos: ReturnType<typeof interpretacion>): Promise<{ vence:string; repetida:boolean } | null>;
+    propuestas(identidad: Identidad, sede: string, producto: string): Promise<unknown>;
+    proponer(identidad: Identidad, sede: string, clave: string, datos: ReturnType<typeof redistribucion>): Promise<ResultadoControl>;
+    decidir(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof decidirRedistribucion>): Promise<{ id:string; trasladoId:string|null; repetida:boolean } | null>;
   };
   controles?: {
     consultar(identidad: Identidad, sede: string, datos: ReturnType<typeof loteControl>): Promise<unknown>;
@@ -73,15 +82,17 @@ export function crearApi(dependencias: Dependencias) {
 
     const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
     const salida = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/(propuestas-despacho|consentimientos-parciales|despachos|operaciones-despacho)(?:\/([^/]+))?$/);
+    const informe = ruta === "/api/planeamiento";
+    const planeamiento = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/planeamiento\/(politicas|interpretaciones|redistribuciones)(?:\/([^/]+)\/decision)?$/);
     const control = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/controles\/(lotes|operaciones|auditoria)(?:\/([^/]+)\/(decision|ejecucion))?$/);
     const retorno = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/devoluciones(?:\/([^/]+)\/evaluaciones)?$/);
     const auditoria = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/auditoria$/);
     const compromiso = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/reservas(?:\/([^/]+)(\/cierre)?)?$/);
     const traslado = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/traslados(?:\/([^/]+)(?:\/(autorizacion|expedicion|recepciones|faltantes)(?:\/([^/]+)\/aprobacion)?)?)?$/);
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado && !retorno && !control) {
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado && !retorno && !control && !informe && !planeamiento) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = control ? (control[2] === "auditoria" ? ["GET"] : control[2] === "lotes" ? ["GET","POST"] : ["POST"]) : retorno ? (retorno[3] ? ["POST"] : ["GET", "POST"]) : traslado ? (traslado[2] && !traslado[3] ? ["GET"] : ["POST"]) : compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = informe ? ["GET"] : planeamiento ? (planeamiento[2]==="redistribuciones" && !planeamiento[3] ? ["GET","POST"] : ["POST"]) : control ? (control[2] === "auditoria" ? ["GET"] : control[2] === "lotes" ? ["GET","POST"] : ["POST"]) : retorno ? (retorno[3] ? ["POST"] : ["GET", "POST"]) : traslado ? (traslado[2] && !traslado[3] ? ["GET"] : ["POST"]) : compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -102,6 +113,9 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (informe || planeamiento) {
+        return await manejarPlaneamiento(dependencias.planeamiento,request,identidad,url.searchParams,planeamiento);
+      }
       if (control) return await manejarControl(dependencias.controles, request, identidad, control, url.searchParams);
       if (retorno) return await manejarDevolucion(dependencias.devoluciones, request, identidad, retorno);
       if (traslado) return await manejarTraslado(dependencias.traslados, request, identidad, traslado);
@@ -329,4 +343,34 @@ async function manejarControl(modulo: Dependencias["controles"], request: Reques
   }
   return resultado === null ? denegado()
     : Response.json({id:resultado.id},{status:resultado.repetida ? 200 : 201,headers});
+}
+
+async function manejarPlaneamiento(modulo: Dependencias["planeamiento"], request: Request, identidad: Identidad,
+  filtros: URLSearchParams, ruta: RegExpMatchArray | null) {
+  if (!modulo) return Response.json({codigo:"SERVICIO_NO_DISPONIBLE"},{status:503,headers});
+  const denegado=()=>Response.json({codigo:"ACCESO_DENEGADO"},{status:403,headers});
+  if (!ruta) {
+    const r=await modulo.informe(identidad,filtrosInforme(filtros));
+    return r===null ? denegado() : Response.json(r,{headers});
+  }
+  const [,sede,tipo,id]=ruta;
+  if(id && (tipo!=="redistribuciones" || !uuid.test(id))) {
+    return Response.json({codigo:"RUTA_NO_ENCONTRADA"},{status:404,headers});
+  }
+  if(request.method==="GET") {
+    const filtro=filtrosInforme(new URLSearchParams({sede,productoId:filtros.get("productoId")??""}));
+    const r=await modulo.propuestas(identidad,sede,filtro.producto);
+    return r===null ? denegado() : Response.json(r,{headers});
+  }
+  const datos=await leerJson(request);
+  let r;
+  if(id) r=await modulo.decidir(identidad,sede,id,decidirRedistribucion(datos));
+  else if(tipo==="interpretaciones") r=await modulo.interpretar(identidad,sede,interpretacion(datos));
+  else {
+    const clave=request.headers.get("Idempotency-Key");
+    if(!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");
+    r=tipo==="politicas" ? await modulo.politica(identidad,sede,clave,politica(datos))
+      : await modulo.proponer(identidad,sede,clave,redistribucion(datos));
+  }
+  return r===null ? denegado() : Response.json(r,{status:r.repetida?200:201,headers});
 }

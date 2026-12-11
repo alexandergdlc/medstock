@@ -36,6 +36,7 @@ function cantidad(valor: unknown) {
 }
 
 function fecha(valor: unknown) {
+  if (typeof valor === "string" && /^(0[1-9]|1[0-2])\/(?!0000)\d{4}$/.test(valor)) return valor;
   if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor.startsWith("0000")) {
     throw new ErrorInventario("VENCIMIENTO_INVALIDO");
   }

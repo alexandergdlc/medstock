@@ -32,7 +32,7 @@ export function registrarControl(conexion: Conexion, identidad: Identidad, sede:
       return {id: previo.id, repetida: true};
     }
     const [lote] = await tx<{vigente: boolean; accion: string | null}[]>`
-      SELECT p.activo AND l.vence>(statement_timestamp() AT TIME ZONE ${a.zona_horaria})::date AS vigente,
+      SELECT p.activo AND medstock.vence_operativo(${sede},l.producto_id,l.codigo,l.vence)>(statement_timestamp() AT TIME ZONE ${a.zona_horaria})::date AS vigente,
         (SELECT b.accion FROM medstock.lotes_bloqueados b WHERE b.sede_id=${sede}
           AND b.producto_id=l.producto_id AND b.lote=l.codigo) AS accion
       FROM medstock.lotes l JOIN medstock.productos p ON p.id=l.producto_id
@@ -93,7 +93,7 @@ type ClaveSaldo = { ubicacion: string; producto: string; lote: string; condicion
 async function consultarSaldo(tx: Sql, sede: string, d: ClaveSaldo) {
   const [l] = await tx<{ saldo: string; utilizable: boolean }[]>`
     SELECT coalesce(v.cantidad,0)::text AS saldo,p.activo
-      AND k.vence > (statement_timestamp() AT TIME ZONE s.zona_horaria)::date
+      AND medstock.vence_operativo(s.id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE s.zona_horaria)::date
       AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=s.id
         AND b.producto_id=k.producto_id AND b.lote=k.codigo) AS utilizable
     FROM medstock.lotes k JOIN medstock.productos p ON p.id=k.producto_id
