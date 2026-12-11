@@ -93,6 +93,14 @@ test("PL-013 bloquea salida, separa decisión y ejecución y detecta divergencia
   const [original]=await admin`SELECT cantidad::int FROM medstock.saldo_lotes
     WHERE sede_id=${sede} AND producto_id=${productoId} AND lote=${lote} AND condicion='cuarentena'`;
   assert.equal(original.cantidad,2);
+  const [consulta,detalle]=await pedir("lotes?productoId="+productoId+"&lote="+lote,"operador");
+  assert.equal(consulta,200);
+  for (const id of [nuevo.id,baja.id]) {
+    const registrada=detalle.operaciones.find(o=>o.id===id);
+    assert.equal(registrada.decisor,"qa-pl013-responsable");
+    assert.equal(registrada.ejecutor,"qa-pl013-operador");
+    assert.ok(registrada.ejecutada_en);
+  }
 
   assert.equal((await pedir("auditoria","operador"))[0],403);
   const [ok,registro]=await pedir("auditoria?lote="+lote,"auditor");

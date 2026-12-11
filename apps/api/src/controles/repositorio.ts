@@ -77,7 +77,7 @@ export function consultarControl(conexion: Conexion, identidad: Identidad, sede:
         (SELECT coalesce(json_agg(o),'[]'::json) FROM (
           SELECT o.id,o.tipo,o.condicion,o.ubicacion_id,o.diferencia,o.contado,o.saldo_corte,o.actor_id,
             o.motivo,o.evidencia,o.creada_en,p.decision,p.motivo AS motivo_decision,p.actor_id AS decisor,
-            e.ejecutada_en
+            e.ejecutada_en,e.actor_id AS ejecutor
           FROM medstock.operaciones_control o LEFT JOIN medstock.decisiones_control p ON p.operacion_id=o.id
           LEFT JOIN medstock.ejecuciones_control e ON e.operacion_id=o.id
           WHERE o.sede_id=${sede} AND o.producto_id=${d.producto} AND o.lote=${d.lote}

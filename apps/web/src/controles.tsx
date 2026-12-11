@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 type Ambito = {productoId:string; lote:string};
 type Solicitud = {id:string; tipo:string; diferencia:number; saldo_corte:number; contado:number|null; ubicacion_id:string;
-  condicion:string; actor_id:string; motivo:string; evidencia:string; decision:string|null; decisor:string|null; motivo_decision:string|null; ejecutada_en:string|null};
+  condicion:string; actor_id:string; motivo:string; evidencia:string; decision:string|null; decisor:string|null; motivo_decision:string|null; ejecutada_en:string|null; ejecutor:string|null};
 type Detalle = {
   controles:{id:string; accion:string; motivo:string; evidencia:string; actor_id:string}[];
   saldos:{ubicacion_id:string; condicion:string; cantidad:number}[];
@@ -172,7 +172,8 @@ export function Controles({sede,token,actor,operador,responsable,farmaceutico,au
         <h5>{o.tipo} · {o.ubicacion_id} · {o.condicion}</h5>
         <p>Diferencia {o.diferencia} · Saldo al proponer {o.saldo_corte} {o.contado!==null && "· Conteo "+o.contado}</p>
         <p>Constancia {o.id} · Propuesta por {o.actor_id} · {o.motivo} · Evidencia {o.evidencia}</p>
-        <p>{o.ejecutada_en?"Ejecutada":o.decision==="aprobar"?"Aprobada":o.decision==="rechazar"?"Rechazada":o.diferencia===0?"Conteo sin diferencia":"Pendiente de decisión"}
+        {o.ejecutada_en && <p>Ejecutada{o.ejecutor && " por " + o.ejecutor}</p>}
+        <p>{o.decision==="aprobar"?"Aprobada":o.decision==="rechazar"?"Rechazada":o.diferencia===0?"Conteo sin diferencia":"Pendiente de decisión"}
           {o.decisor && " por "+o.decisor+" · "+o.motivo_decision}</p>
         {responsable && !intento && !o.decision && o.actor_id!==actor && o.diferencia!==0 &&
           <form className="form-inventario" onSubmit={e=>escribir(e,"operaciones/"+o.id+"/decision")}>
