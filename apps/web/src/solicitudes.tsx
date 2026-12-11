@@ -1,3 +1,4 @@
+import { Reservas, type ReservaActiva } from "./reservas";
 import { Despacho } from "./despacho";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -44,6 +45,7 @@ export function Solicitudes({ sede, token, roles, ubicaciones, actor, actualizar
   const [lineas, setLineas] = useState<Borrador[]>([{ id: 0, productoId: "", unidadesSolicitadas: 1 }]);
   const contador = useRef(1);
   const [referencia, setReferencia] = useState("");
+  const [reservaElegida, elegirReserva] = useState<ReservaActiva | null>(null);
   const [actual, setActual] = useState<Solicitud | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -111,6 +113,7 @@ export function Solicitudes({ sede, token, roles, ubicaciones, actor, actualizar
     evento.preventDefault();
     const id = referencia.trim();
     setActual(null);
+    elegirReserva(null);
     void operar(async () => setActual(await enviar<Solicitud>(ruta + "/" + encodeURIComponent(id), token)));
   }
 
@@ -136,6 +139,14 @@ export function Solicitudes({ sede, token, roles, ubicaciones, actor, actualizar
 
   function cambiar(id: number, cambios: Partial<Borrador>) {
     setLineas(actuales => actuales.map(l => l.id === id ? { ...l, ...cambios } : l));
+  }
+
+  function actualizarSolicitud(id: string) {
+    actualizarStock();
+    void enviar<Solicitud>(ruta + "/" + id, token).then(
+      siguiente => setActual(vigente => vigente?.id === siguiente.id && vigente.version <= siguiente.version ? siguiente : vigente),
+      () => setError("Actualiza el seguimiento para consultar los saldos vigentes."),
+    );
   }
 
   if (!solicita && !autoriza) return null;
@@ -212,14 +223,12 @@ export function Solicitudes({ sede, token, roles, ubicaciones, actor, actualizar
           <button className="confirmar-inventario" type="submit" disabled={!ubicaciones.length}>Guardar decisión</button>
         </fieldset>
       </form>}
-      {roles.includes("farmacia") && <Despacho key={actual.id} ruta={ruta + "/" + actual.id} token={token}
-        actor={actor} solicitud={actual} ubicaciones={ubicaciones} actualizar={() => {
-          actualizarStock();
-          void enviar<Solicitud>(ruta + "/" + actual.id, token).then(
-            siguiente => setActual(vigente => vigente?.id === siguiente.id && vigente.version <= siguiente.version ? siguiente : vigente),
-            () => setError("Actualiza el seguimiento para consultar los saldos vigentes."),
-          );
-        }} />}
+      {autoriza && <Reservas key={actual.id} ruta={ruta + "/" + actual.id + "/reservas"} token={token}
+        actor={actor} farmacia={roles.includes("farmacia")} responsable={roles.includes("responsable_farmaceutico")}
+        solicitud={actual} elegida={reservaElegida} elegir={elegirReserva} actualizar={() => actualizarSolicitud(actual.id)} />}
+      {roles.includes("farmacia") && <Despacho key={actual.id + "/" + (reservaElegida?.reservaId ?? "libre")}
+        ruta={ruta + "/" + actual.id} token={token} actor={actor} solicitud={actual} ubicaciones={ubicaciones}
+        reserva={reservaElegida} actualizar={() => actualizarSolicitud(actual.id)} />}
     </>}
   </section>;
 }

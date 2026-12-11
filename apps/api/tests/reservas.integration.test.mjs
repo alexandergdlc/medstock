@@ -5,7 +5,7 @@ import postgres from "postgres";
 import { crearApi } from "../src/api.ts";
 import { confirmarDespacho, consentir, proponer } from "../src/despachos/repositorio.ts";
 import { consultarExistencias } from "../src/inventario/repositorio.ts";
-import { cerrarReserva, crearReserva, leerReserva } from "../src/reservas/repositorio.ts";
+import { cerrarReserva, crearReserva, leerReserva, listarReservas } from "../src/reservas/repositorio.ts";
 
 function conexionQa(variable) {
   const url = new URL(process.env[variable]);
@@ -66,6 +66,7 @@ test("PL-010 conserva 30 físicas al reservar, consume 5, libera 15 y deja de co
       confirmar: (...args) => confirmarDespacho(conexion, ...args),
     },
     reservas: {
+      listar: (...args) => listarReservas(conexion, ...args),
       crear: (...args) => crearReserva(conexion, ...args, 900),
       leer: (...args) => leerReserva(conexion, ...args),
       cerrar: (...args) => cerrarReserva(conexion, ...args),
@@ -92,6 +93,10 @@ test("PL-010 conserva 30 físicas al reservar, consume 5, libera 15 y deja de co
   assert.deepEqual([a.estado,b.estado].sort(), [200,201]);
   assert.equal(a.datos.reservaId,b.datos.reservaId);
   const id = a.datos.reservaId;
+  assert.equal((await pedir(primera,"reservas",null,null,"otra","sede-02")).estado,403);
+  const lista = await pedir(primera,"reservas",null,null,"auditor");
+  assert.equal(lista.estado,200);
+  assert.deepEqual(lista.datos.items.map(r => [r.reservaId,r.vigentes]),[[id,20]]);
   assert.deepEqual(a.datos.lineas.map(l => [l.lote,l.vigentes]), [["PL010-PRIMERO",10],["PL010-SEGUNDO",10]]);
   assert.deepEqual(await stock(), [30,30,20,10]);
   assert.equal((await pedir(primera,"reservas/"+id,null,null,"auditor")).estado,200);

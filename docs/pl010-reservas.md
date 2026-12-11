@@ -28,4 +28,19 @@ de desplegar esta revisión.
 La prueba de PostgreSQL parte de 30 unidades. Reserva 20, despacha 5, libera
 las 15 restantes y comprueba expiración e invalidación por separado. Los
 flujos de bloqueo de lotes y cierre de solicitudes, la alerta de discrepancias
-y la pantalla de gestión de reservas quedan pendientes.
+quedan pendientes.
+
+## Pantalla de reservas
+
+Desde el seguimiento de la solicitud, Farmacia puede crear una reserva,
+consultar las 50 más recientes o recuperar una por referencia. El detalle
+muestra la vigencia y separa unidades iniciales, consumidas, liberadas y
+vigentes. Farmacia puede seleccionar una reserva para preparar un despacho
+o cancelar el remanente. El responsable farmacéutico puede invalidarlo con
+motivo. El reintento de creación conserva en la pestaña la clave y las
+cantidades originales.
+
+En Edge a 390 px, con respuestas simuladas, se comprobó la recuperación tras
+perder la respuesta de creación, la propuesta asociada a la reserva y la
+liberación del remanente. La pantalla queda pendiente de ensayo contra el
+Worker publicado.
