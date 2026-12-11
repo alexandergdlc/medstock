@@ -1,3 +1,4 @@
+import { consultarDevoluciones, evaluarDevolucion, registrarDevolucion } from "../src/devoluciones/repositorio.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -19,16 +20,17 @@ test("PL-009 asigna por FEFO y dos despachos concurrentes no sobregiran 12 unida
   t.after(() => admin.end());
   const conexion = conexionQa("MEDSTOCK_TEST_API_URL");
   const emisor = "https://despachos-qa.invalid/auth/v1";
-  const sujetos = { farmacia: randomUUID(), otra: randomUUID(), auditor: randomUUID(), solicitante: randomUUID() };
+  const sujetos = { farmacia: randomUUID(), otra: randomUUID(), auditor: randomUUID(), solicitante: randomUUID(), responsable: randomUUID() };
   const ids = [randomUUID(), randomUUID()];
   await admin.begin(async sql => {
-    await sql`INSERT INTO medstock.trabajadores (id) VALUES ('qa-fefo-farmacia'), ('qa-fefo-servicio'), ('qa-fefo-otra'), ('qa-fefo-auditor')`;
+    await sql`INSERT INTO medstock.trabajadores (id) VALUES ('qa-fefo-farmacia'), ('qa-fefo-servicio'), ('qa-fefo-otra'), ('qa-fefo-auditor'), ('qa-fefo-farmaceutico')`;
     await sql`INSERT INTO medstock.identidades (emisor, sujeto, trabajador_id) VALUES
       (${emisor}, ${sujetos.farmacia}, 'qa-fefo-farmacia'), (${emisor}, ${sujetos.otra}, 'qa-fefo-otra'),
-      (${emisor}, ${sujetos.auditor}, 'qa-fefo-auditor'), (${emisor}, ${sujetos.solicitante}, 'qa-fefo-servicio')`;
+      (${emisor}, ${sujetos.auditor}, 'qa-fefo-auditor'), (${emisor}, ${sujetos.solicitante}, 'qa-fefo-servicio'),
+      (${emisor}, ${sujetos.responsable}, 'qa-fefo-farmaceutico')`;
     await sql`INSERT INTO medstock.asignaciones_sede (trabajador_id, sede_id, rol) VALUES
       ('qa-fefo-farmacia', 'sede-02', 'farmacia'), ('qa-fefo-servicio', 'sede-02', 'solicitante'), ('qa-fefo-otra', 'sede-01', 'farmacia'),
-      ('qa-fefo-auditor', 'sede-02', 'auditor')`;
+      ('qa-fefo-auditor', 'sede-02', 'auditor'), ('qa-fefo-farmaceutico', 'sede-02', 'responsable_farmaceutico')`;
     await sql`INSERT INTO medstock.servicios (sede_id,id,nombre) VALUES ('sede-02','qa-fefo-destino','Servicio FEFO')`;
     await sql`INSERT INTO medstock.asignaciones_servicio (sede_id,servicio_id,trabajador_id)
       VALUES ('sede-02','qa-fefo-destino','qa-fefo-servicio')`;
@@ -62,6 +64,11 @@ test("PL-009 asigna por FEFO y dos despachos concurrentes no sobregiran 12 unida
   const api = crearApi({
     verificar: async token => Object.hasOwn(sujetos, token) ? { emisor, sujeto: sujetos[token] } : null,
     leerAcceso: async () => null, leerUbicaciones: async () => null,
+    devoluciones: {
+      consultar: (...args) => consultarDevoluciones(conexion, ...args),
+      registrar: (...args) => registrarDevolucion(conexion, ...args),
+      evaluar: (...args) => evaluarDevolucion(conexion, ...args),
+    },
     auditarDespacho: (...args) => leerAuditoriaDespacho(conexion, ...args),
     despacho: {
       proponer: (...args) => proponer(conexion, ...args),
@@ -163,4 +170,45 @@ test("PL-009 asigna por FEFO y dos despachos concurrentes no sobregiran 12 unida
   await admin`UPDATE medstock.asignaciones_sede SET activa = false
     WHERE trabajador_id = 'qa-fefo-auditor' AND sede_id = 'sede-02'`;
   assert.equal((await auditar("auditor")).status, 403);
+  const [despachoDevuelto] = await admin`SELECT id FROM medstock.despachos
+    WHERE sede_id='sede-02' AND actor_id='qa-fefo-farmacia'`;
+  const rutaRetorno = "/despachos/" + despachoDevuelto.id + "/devoluciones";
+  async function retornar(partes, cuerpo, token = "farmacia", clave = randomUUID()) {
+    const r = await api(new Request("https://medstock.invalid/api/sedes/sede-02" + rutaRetorno + partes, {
+      method: cuerpo ? "POST" : "GET", headers: { Authorization: "Bearer " + token, "Idempotency-Key": clave },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    }));
+    return [r.status, await r.json()];
+  }
+  const datos = { lineaId: 1, lote: "A-TARDIO", unidades: 6, origen: "Servicio FEFO", causa: "Excedente" };
+  const claveRetorno = randomUUID();
+  const reenvios = await Promise.all([1,2].map(() => retornar("", datos, "farmacia", claveRetorno)));
+  assert.deepEqual(reenvios.map(r => r[0]).sort(), [200, 201]);
+  const rutaEval = "/" + reenvios[0][1].id + "/evaluaciones";
+  assert.equal(reenvios[1][1].id, reenvios[0][1].id);
+  const saldoRetorno = () => stock().then(s => s.items.filter(l => l.lote === "A-TARDIO")
+    .map(l => [l.condicion, Number(l.cantidad)]).sort());
+  assert.deepEqual(await saldoRetorno(), [["cuarentena",6]]);
+  const decide = { decision: "liberar", unidades: 2, motivo: "Integridad verificada", evidencia: "Acta QA" };
+  assert.equal((await retornar(rutaEval, decide))[0], 403);
+  const claveEvaluacion = randomUUID();
+  const evaluadas = await Promise.all([1,2].map(() => retornar(rutaEval, decide, "responsable", claveEvaluacion)));
+  assert.deepEqual(evaluadas.map(r => r[0]).sort(), [200,201]);
+  assert.equal((await retornar(rutaEval, { ...decide, unidades: 1, decision: "rechazar" }, "responsable"))[0], 201);
+  assert.equal((await retornar(rutaEval, { ...decide, unidades: 3, decision: "mantener" }, "responsable"))[0], 201);
+  assert.equal((await retornar(rutaEval, { ...decide, unidades: 4 }, "responsable"))[1].codigo, "SALDO_EVALUABLE_INSUFICIENTE");
+  assert.deepEqual(await saldoRetorno(), [["cuarentena",4],["utilizable",2]]);
+  const otros = { ...datos, lote: "Z-TEMPRANO", unidades: 2, causa: null };
+  assert.equal((await retornar("", otros))[0],201);
+  const concurrentes = await Promise.all([1,2].map(() => retornar("", otros)));
+  assert.deepEqual(concurrentes.map(r => r[0]).sort(),[201,409]);
+  const [estado, detalle] = await retornar("", null, "responsable");
+  assert.equal(estado, 200);
+  assert.equal(detalle.salidas.find(l => l.lote === "Z-TEMPRANO").retornables, 1);
+  const vencida = detalle.devoluciones.find(r => r.lote === "Z-TEMPRANO");
+  assert.equal((await retornar("/"+vencida.id+"/evaluaciones", { ...decide, unidades: 1 }, "responsable"))[1].codigo, "CAUSA_RETORNO_REQUERIDA");
+  await admin`UPDATE medstock.lotes SET vence='2000-01-01' WHERE producto_id='qa-fefo-producto' AND codigo='Z-TEMPRANO'`;
+  assert.equal((await retornar("/"+vencida.id+"/evaluaciones",
+    { ...decide, unidades: 1, causa: "Excedente" }, "responsable"))[1].codigo, "LOTE_NO_ELEGIBLE");
+
 });

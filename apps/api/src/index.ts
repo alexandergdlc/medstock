@@ -1,3 +1,4 @@
+import { consultarDevoluciones, evaluarDevolucion, registrarDevolucion } from "./devoluciones/repositorio.ts";
 import { aprobarFaltante, registrarFaltante, autorizarTraslado, crearTraslado, expedirTraslado, leerTraslado, recibirTraslado } from "./traslados/repositorio.ts";
 import { cerrarReserva, crearReserva, leerReserva, listarReservas } from "./reservas/repositorio.ts";
 import { leerAuditoriaDespacho } from "./auditoria/despachos.ts";
@@ -64,6 +65,11 @@ export default {
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),
       },
       auditarDespacho: (...args) => observarDependencia("auditoria_despacho", () => leerAuditoriaDespacho(env.HYPERDRIVE, ...args)),
+      devoluciones: {
+        consultar: (...args) => observarDependencia("devoluciones", () => consultarDevoluciones(env.HYPERDRIVE, ...args)),
+        registrar: (...args) => observarDependencia("devoluciones", () => registrarDevolucion(env.HYPERDRIVE, ...args)),
+        evaluar: (...args) => observarDependencia("devoluciones", () => evaluarDevolucion(env.HYPERDRIVE, ...args)),
+      },
       traslados: {
         registrarFaltante: (...args) => observarDependencia("traslados", () => registrarFaltante(env.HYPERDRIVE, ...args)),
         aprobarFaltante: (...args) => observarDependencia("traslados", () => aprobarFaltante(env.HYPERDRIVE, ...args)),
