@@ -1,3 +1,4 @@
+import { autorizarTraslado, crearTraslado, expedirTraslado, leerTraslado, recibirTraslado } from "./traslados/repositorio.ts";
 import { cerrarReserva, crearReserva, leerReserva, listarReservas } from "./reservas/repositorio.ts";
 import { leerAuditoriaDespacho } from "./auditoria/despachos.ts";
 import { confirmarDespacho, consentir, proponer, recuperarDespacho } from "./despachos/repositorio.ts";
@@ -63,6 +64,13 @@ export default {
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),
       },
       auditarDespacho: (...args) => observarDependencia("auditoria_despacho", () => leerAuditoriaDespacho(env.HYPERDRIVE, ...args)),
+      traslados: {
+        expedir: (...args) => observarDependencia("traslados", () => expedirTraslado(env.HYPERDRIVE, ...args)),
+        recibir: (...args) => observarDependencia("traslados", () => recibirTraslado(env.HYPERDRIVE, ...args)),
+        crear: (...args) => observarDependencia("traslados", () => crearTraslado(env.HYPERDRIVE, ...args)),
+        leer: (...args) => observarDependencia("traslados", () => leerTraslado(env.HYPERDRIVE, ...args)),
+        autorizar: (...args) => observarDependencia("traslados", () => autorizarTraslado(env.HYPERDRIVE, ...args)),
+      },
       reservas: {
         listar: (...args) => observarDependencia("reservas", () => listarReservas(env.HYPERDRIVE, ...args)),
         crear: (...args) => observarDependencia("reservas", () => crearReserva(env.HYPERDRIVE, ...args, Number(env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS))),
