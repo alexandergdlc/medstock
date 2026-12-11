@@ -1,3 +1,4 @@
+import { controlLote, decidirControl, filtrosAuditoria, loteControl, operacionControl } from "./controles/entrada.ts";
 import { devolucion, evaluacion } from "./devoluciones/entrada.ts";
 import { faltanteTraslado, recepcionTraslado, solicitudTraslado } from "./traslados/entrada.ts";
 import { cierre, reserva } from "./reservas/entrada.ts";
@@ -6,6 +7,8 @@ import { autorizacion, solicitud } from "./solicitudes/entrada.ts";
 import type { Identidad } from "./acceso/sesion.ts";
 import type { Acceso, Ubicacion } from "./acceso/repositorio.ts";
 import { ErrorInventario, leerJson, producto, recepcion, uuid } from "./inventario/entrada.ts";
+
+type ResultadoControl = { id: string; repetida: boolean } | null;
 
 type Dependencias = {
   verificar(token: string): Promise<Identidad | null>;
@@ -25,6 +28,14 @@ type Dependencias = {
     registrarFaltante?(identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof faltanteTraslado>): Promise<{ id: string; repetida: boolean } | null>;
     aprobarFaltante?(identidad: Identidad, sede: string, id: string, faltante: string): Promise<{ id: string; repetida: boolean } | null>;
     recibir(identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof recepcionTraslado>): Promise<{ id: string; repetida: boolean } | null>;
+  };
+  controles?: {
+    consultar(identidad: Identidad, sede: string, datos: ReturnType<typeof loteControl>): Promise<unknown>;
+    lote(identidad: Identidad, sede: string, clave: string, datos: ReturnType<typeof controlLote>): Promise<ResultadoControl>;
+    proponer(identidad: Identidad, sede: string, clave: string, datos: ReturnType<typeof operacionControl>): Promise<ResultadoControl>;
+    decidir(identidad: Identidad, sede: string, id: string, datos: ReturnType<typeof decidirControl>): Promise<ResultadoControl>;
+    confirmar(identidad: Identidad, sede: string, id: string): Promise<ResultadoControl>;
+    auditar(identidad: Identidad, sede: string, datos: ReturnType<typeof filtrosAuditoria>): Promise<unknown>;
   };
   devoluciones?: {
     consultar(identidad: Identidad, sede: string, id: string): Promise<unknown>;
@@ -62,14 +73,15 @@ export function crearApi(dependencias: Dependencias) {
 
     const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
     const salida = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/(propuestas-despacho|consentimientos-parciales|despachos|operaciones-despacho)(?:\/([^/]+))?$/);
+    const control = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/controles\/(lotes|operaciones|auditoria)(?:\/([^/]+)\/(decision|ejecucion))?$/);
     const retorno = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/devoluciones(?:\/([^/]+)\/evaluaciones)?$/);
     const auditoria = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/auditoria$/);
     const compromiso = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/reservas(?:\/([^/]+)(\/cierre)?)?$/);
     const traslado = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/traslados(?:\/([^/]+)(?:\/(autorizacion|expedicion|recepciones|faltantes)(?:\/([^/]+)\/aprobacion)?)?)?$/);
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado && !retorno) {
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado && !retorno && !control) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = retorno ? (retorno[3] ? ["POST"] : ["GET", "POST"]) : traslado ? (traslado[2] && !traslado[3] ? ["GET"] : ["POST"]) : compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = control ? (control[2] === "auditoria" ? ["GET"] : control[2] === "lotes" ? ["GET","POST"] : ["POST"]) : retorno ? (retorno[3] ? ["POST"] : ["GET", "POST"]) : traslado ? (traslado[2] && !traslado[3] ? ["GET"] : ["POST"]) : compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -90,6 +102,7 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (control) return await manejarControl(dependencias.controles, request, identidad, control, url.searchParams);
       if (retorno) return await manejarDevolucion(dependencias.devoluciones, request, identidad, retorno);
       if (traslado) return await manejarTraslado(dependencias.traslados, request, identidad, traslado);
       if (compromiso) return await manejarReserva(dependencias.reservas, request, identidad, compromiso);
@@ -287,4 +300,33 @@ async function manejarDevolucion(modulo: Dependencias["devoluciones"], request: 
   return resultado === null
     ? Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers })
     : Response.json({ id: resultado.id }, { status: resultado.repetida ? 200 : 201, headers });
+}
+
+async function manejarControl(modulo: Dependencias["controles"], request: Request, identidad: Identidad,
+  ruta: RegExpMatchArray, filtros: URLSearchParams) {
+  const [, sede, recurso, id, accion] = ruta;
+  if (id && (recurso !== "operaciones" || !uuid.test(id))) {
+    return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
+  }
+  if (!modulo) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
+  const denegado = () => Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers });
+  if (request.method === "GET") {
+    const datos = recurso === "auditoria" ? await modulo.auditar(identidad,sede,filtrosAuditoria(filtros))
+      : await modulo.consultar(identidad,sede,loteControl(Object.fromEntries(filtros)));
+    return datos === null ? denegado() : Response.json(datos,{headers});
+  }
+  let resultado;
+  if (accion === "decision") {
+    resultado = await modulo.decidir(identidad,sede,id,decidirControl(await leerJson(request)));
+  } else if (accion === "ejecucion") {
+    resultado = await modulo.confirmar(identidad,sede,id);
+  } else {
+    const clave = request.headers.get("Idempotency-Key");
+    if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");
+    const datos = await leerJson(request);
+    resultado = recurso === "lotes" ? await modulo.lote(identidad,sede,clave,controlLote(datos))
+      : await modulo.proponer(identidad,sede,clave,operacionControl(datos));
+  }
+  return resultado === null ? denegado()
+    : Response.json({id:resultado.id},{status:resultado.repetida ? 200 : 201,headers});
 }

@@ -82,4 +82,13 @@ SELECT NOT EXISTS (
     INSERT INTO medstock.migraciones (version) VALUES (9);
 \endif
 
+SELECT NOT EXISTS (
+    SELECT 1 FROM medstock.migraciones WHERE version = 10
+) AS aplicar_010
+\gset
+\if :aplicar_010
+    \ir migrations/010_controles.sql
+    INSERT INTO medstock.migraciones (version) VALUES (10);
+\endif
+
 COMMIT;
