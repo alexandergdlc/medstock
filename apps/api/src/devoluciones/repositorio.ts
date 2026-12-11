@@ -110,6 +110,7 @@ export function evaluarDevolucion(conexion: Conexion, identidad: Identidad, sede
         JOIN medstock.sedes s ON s.id=${sede} AND s.activa
         JOIN medstock.ubicaciones u ON u.sede_id=s.id AND u.id=${d.ubicacion} AND u.activa
         WHERE k.producto_id=${linea.producto_id} AND k.codigo=${linea.lote}
+          AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=s.id AND b.producto_id=k.producto_id AND b.lote=k.codigo)
           AND k.vence > (statement_timestamp() AT TIME ZONE s.zona_horaria)::date
       `;
       if (!lote) conflicto("LOTE_NO_ELEGIBLE");

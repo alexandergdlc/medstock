@@ -1,3 +1,4 @@
+import { Controles } from "./controles";
 import { Devoluciones } from "./devoluciones";
 import { Traslados } from "./traslados";
 import { AuditoriaDespachos } from "./auditoria";
@@ -63,6 +64,9 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
   }, [sedeActiva, token, cerrando]);
 
   const ubicaciones = consultaUbicaciones?.sede === sedeActiva ? consultaUbicaciones.items : null;
+  const rolesSede = acceso?.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol) ?? [];
+  const responsable = rolesSede.includes("responsable_sede") || rolesSede.includes("responsable_farmaceutico");
+  const operador = responsable || rolesSede.includes("almacenero") || rolesSede.includes("farmacia");
   if (cerrando) return <p className="panel" role="status">Cerrando el acceso…</p>;
 
   return (
@@ -110,6 +114,11 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 <Devoluciones key={"devoluciones-" + sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
                   farmacia={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "farmacia")}
                   responsable={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "responsable_farmaceutico")}
+                  actualizarStock={() => setStockRevision(n => n + 1)} />}
+              {sedeActiva && (operador || rolesSede.includes("auditor")) &&
+                <Controles key={"controles-"+sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+                  operador={operador} responsable={responsable} farmaceutico={rolesSede.includes("responsable_farmaceutico")}
+                  auditor={rolesSede.includes("auditor")} ubicaciones={ubicaciones ?? []}
                   actualizarStock={() => setStockRevision(n => n + 1)} />}
               {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva && (a.rol === "auditor" || a.rol === "farmacia"))
                 && <AuditoriaDespachos key={"auditoria-" + sedeActiva} sede={sedeActiva} token={token} ubicaciones={ubicaciones ?? []} />}

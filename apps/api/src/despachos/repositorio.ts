@@ -75,6 +75,7 @@ export async function asignar(sql: Sql, sede: string, ubicacion: string, linea: 
     ) c
     WHERE l.sede_id = ${sede} AND l.ubicacion_id = ${ubicacion} AND l.producto_id = ${linea.productoId}
       AND l.condicion = 'utilizable' AND l.cantidad > 0
+      AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
       AND k.vence > (statement_timestamp() AT TIME ZONE sd.zona_horaria)::date
       AND (${reservaId}::uuid IS NULL OR c.para_reserva > 0)
     ORDER BY k.vence, l.primera_recepcion, l.lote

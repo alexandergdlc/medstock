@@ -7,7 +7,7 @@ import { ErrorInventario, type producto, type recepcion } from "./entrada.ts";
 const rolesCatalogo = ["gestor_catalogo", "responsable_sede", "almacenero", "solicitante", "farmacia", "responsable_farmaceutico", "auditor"];
 const rolesExistencias = ["responsable_sede", "almacenero", "solicitante", "farmacia", "responsable_farmaceutico", "auditor"];
 
-function ambito(sql: Sql, identidad: Identidad, sede: string, roles: string[]) {
+export function ambito(sql: Sql, identidad: Identidad, sede: string, roles: string[]) {
   return sql<{ actor: string; zona_horaria: string }[]>`
     SELECT t.id AS actor, s.zona_horaria
     FROM medstock.identidades i
@@ -118,10 +118,12 @@ export function consultarExistencias(conexion: Conexion, identidad: Identidad, s
           to_char(k.vence, 'YYYY-MM-DD') AS vence, l.condicion, l.cantidad::text AS cantidad,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
                  AND k.vence > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+                 AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
                THEN l.cantidad::text ELSE '0' END AS elegible,
           CASE WHEN l.condicion = 'utilizable' THEN c.total::text ELSE '0' END AS comprometido,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
                  AND k.vence > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+                 AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
                THEN greatest(l.cantidad - c.total, 0)::text ELSE '0' END AS disponible
         FROM autorizacion a CROSS JOIN medstock.saldo_lotes l
         JOIN medstock.lotes k ON k.producto_id = l.producto_id AND k.codigo = l.lote

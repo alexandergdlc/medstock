@@ -221,7 +221,7 @@ jobs:
             psql -X -w -f db/seeds/qa.sql
           done
           versiones=$(psql -XAtw -v ON_ERROR_STOP=1 -c 'SELECT version FROM medstock.migraciones ORDER BY version;')
-          test "$versiones" = "$(printf '1\n2\n3\n4\n5\n6\n7\n8\n9')"
+          test "$versiones" = "$(printf '1\n2\n3\n4\n5\n6\n7\n8\n9\n10')"
           ubicaciones=$(psql -XAtw -v ON_ERROR_STOP=1 -c "
             SELECT string_agg(s.id, ',' ORDER BY s.id)
             FROM medstock.sedes AS s
@@ -246,4 +246,5 @@ jobs:
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/despachos-api.sql
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/reservas-api.sql
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/traslados-api.sql
+          psql -X -w -v rol_api=medstock_api_qa -f db/roles/controles-api.sql
           node --test apps/api/tests/*.test.mjs

@@ -187,6 +187,7 @@ export function recibirTraslado(
     await bloquearStock(tx, sede, traslado.ubicacion, datos.lineas.map(l => l.productoId));
     const pendientes = await tx<{ producto_id: string; lote: string; en_transito: number; elegible: boolean }[]>`
       SELECT x.producto_id,x.lote,x.en_transito,p.activo AND
+        NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=s.id AND b.producto_id=x.producto_id AND b.lote=x.lote) AND
         k.vence > (statement_timestamp() AT TIME ZONE s.zona_horaria)::date AS elegible
       FROM medstock.transito_traslados x JOIN medstock.productos p ON p.id=x.producto_id
       JOIN medstock.lotes k ON k.producto_id=x.producto_id AND k.codigo=x.lote
