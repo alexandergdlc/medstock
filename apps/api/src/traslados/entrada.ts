@@ -25,6 +25,13 @@ export function solicitudTraslado(valor: unknown, sedeDestino: string) {
   return { sedeOrigen, origen, destino, lineas };
 }
 
+  const textoValidado = (n: unknown, max: number) => {
+    if (typeof n !== "string" || !n.trim() || n.trim().length > max || /[\u0000-\u001f\u007f]/.test(n)) {
+      throw new ErrorInventario("TEXTO_INVALIDO");
+    }
+    return n.trim();
+  };
+
 export function recepcionTraslado(valor: unknown) {
   const datos = objeto(valor);
   if (!Array.isArray(datos.lineas) || datos.lineas.length < 1 || datos.lineas.length > 100) {
@@ -33,12 +40,6 @@ export function recepcionTraslado(valor: unknown) {
   const lineas = datos.lineas.map(valor => {
     const l = objeto(valor);
     const cantidad = (n: unknown) => n === 0 ? 0 : entero(n, 1_000_000);
-    const textoValidado = (n: unknown, max: number) => {
-      if (typeof n !== "string" || !n.trim() || n.trim().length > max || /[\u0000-\u001f\u007f]/.test(n)) {
-        throw new ErrorInventario("TEXTO_INVALIDO");
-      }
-      return n.trim();
-    };
     const aceptadas = cantidad(l.aceptadas);
     const danadas = cantidad(l.danadas);
     if (!aceptadas && !danadas) throw new ErrorInventario("CANTIDAD_INVALIDA");
@@ -49,4 +50,15 @@ export function recepcionTraslado(valor: unknown) {
     throw new ErrorInventario("LINEA_DUPLICADA");
   }
   return { lineas };
+}
+
+export function faltanteTraslado(valor: unknown) {
+  const datos = objeto(valor);
+  return {
+    productoId: codigo(datos.productoId),
+    lote: textoValidado(datos.lote, 80),
+    unidades: entero(datos.unidades, 1_000_000),
+    motivo: textoValidado(datos.motivo, 240),
+    evidencia: textoValidado(datos.evidencia, 240),
+  };
 }

@@ -64,4 +64,13 @@ SELECT NOT EXISTS (
     \ir migrations/007_solicitudes_traslado.sql
     INSERT INTO medstock.migraciones (version) VALUES (7);
 \endif
+SELECT NOT EXISTS (
+    SELECT 1 FROM medstock.migraciones WHERE version = 8
+) AS aplicar_008
+\gset
+\if :aplicar_008
+    \ir migrations/008_faltantes_traslado.sql
+    INSERT INTO medstock.migraciones (version) VALUES (8);
+\endif
+
 COMMIT;
