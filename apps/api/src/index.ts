@@ -25,6 +25,10 @@ type Configuracion = {
       messages: Parameters<InferenciaAyuda["inferir"]>[0];
       max_tokens: number;
       temperature: number;
+      response_format: {
+        type: "json_schema";
+        json_schema: object;
+      };
     }): Promise<unknown>;
   };
   HYPERDRIVE?: ConexionHyperdrive;
@@ -59,6 +63,15 @@ export default {
         reservar: () => observarDependencia("cuota_ayuda", () => reservarCupoAyuda(env.HYPERDRIVE)),
         inferir: (messages) => ai.run("@cf/ibm-granite/granite-4.0-h-micro", {
           messages, max_tokens: 150, temperature: 0.1,
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              type: "object",
+              properties: { guia: { type: "string" }, version: { type: "string" }, paso: { type: "integer" } },
+              required: ["guia", "version", "paso"],
+              additionalProperties: false,
+            },
+          },
         }),
       },
       async verificar(token) {

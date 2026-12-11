@@ -125,6 +125,21 @@ test("las doce consultas de procedimiento E-17 recuperan una guía autorizada", 
   }
 });
 
+test("valida las respuestas de Granite con salida estructurada y chat completions", async () => {
+  const contenido = { guia: "solicitar", version: "1.0.0", paso: 2 };
+  for (const salida of [
+    { response: contenido },
+    { choices: [{ message: { content: JSON.stringify(contenido) } }] },
+  ]) {
+    const respuesta = await resolverAyuda("solicitante", "", "crear solicitud", {
+      reservar: async () => true,
+      inferir: async () => salida,
+    });
+    assert.equal(respuesta.modo, "ia");
+    assert.equal(respuesta.destacado, 2);
+  }
+});
+
 test("una reserva que llega después del plazo no inicia inferencia", async () => {
   let autorizar, inicio = false;
   const reserva = new Promise(resolve => { autorizar = resolve; });

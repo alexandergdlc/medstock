@@ -41,7 +41,7 @@ export async function resolverAyuda(rol: string, pantalla: string, pregunta: str
         if (!await ia.reservar()) return estatica("cuota");
         if (vencido) return estatica("tiempo_agotado");
         const salida = await ia.inferir([
-          { role: "system", content: "Responde en JSON válido. Elige qué paso conviene destacar al responder la consulta de uso. Usa solo la guía proporcionada. Devuelve guía (clave guia), version y paso (índice desde 1). Si la guía no respalda una respuesta, devuelve null. No incluyas texto adicional, enlaces ni acciones." },
+          { role: "system", content: 'Elige qué paso destacar usando solo la guía. Copia guia y version exactamente. Devuelve un objeto como {"guia":"id","version":"x.y.z","paso":1}. El índice empieza en 1. Si la guía no respalda la consulta, usa paso 0.' },
           { role: "user", content: JSON.stringify({
             consulta: "¿Qué paso debo revisar para este tema? " + principal.tema,
             rol, pantalla: guia.pantalla, guia: guia.id, version: versionGuias, pasos: guia.pasos,
@@ -67,12 +67,19 @@ export async function resolverAyuda(rol: string, pantalla: string, pregunta: str
 }
 
 function validarSalida(salida: unknown, guia: string, total: number): number | null {
-  if (typeof salida !== "object" || salida === null || !("response" in salida)
-    || typeof salida.response !== "string" || salida.response.length > 600) return null;
+  if (typeof salida !== "object" || salida === null) return null;
+  let contenido: unknown;
+  if ("response" in salida) contenido = salida.response;
+  else if ("choices" in salida && Array.isArray(salida.choices) && salida.choices.length === 1) {
+    contenido = salida.choices[0]?.message?.content;
+  }
+  if (typeof contenido === "string" && contenido.length > 600) return null;
   try {
-    const objeto = JSON.parse(salida.response);
-    if (objeto && Object.keys(objeto).length === 3 && objeto.guia === guia && objeto.version === versionGuias
-      && Number.isInteger(objeto.paso) && objeto.paso >= 1 && objeto.paso <= total) return objeto.paso;
+    const objeto: unknown = typeof contenido === "string" ? JSON.parse(contenido) : contenido;
+    if (objeto && typeof objeto === "object" && Object.keys(objeto).length === 3
+      && "guia" in objeto && objeto.guia === guia && "version" in objeto && objeto.version === versionGuias
+      && "paso" in objeto && typeof objeto.paso === "number" && Number.isInteger(objeto.paso)
+      && objeto.paso >= 1 && objeto.paso <= total) return objeto.paso;
   } catch {
     return null;
   }
