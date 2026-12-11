@@ -28,5 +28,12 @@ los bloqueos de inventario y se pueden repetir con la misma clave.
 
 La prueba parte de 30 en origen. Expide 20 y recibe 12 (10 utilizables y 2
 en cuarentena), dejando 8 en tránsito. Los reenvíos concurrentes conservan
-una sola salida y un solo crédito. Quedan pendientes la pantalla y la
-resolución documentada de faltantes.
+una sola salida y un solo crédito. Queda pendiente la resolución documentada de faltantes.
+
+Desde **Mi acceso**, selecciona una sede y abre la consulta de **Traslados**
+con la referencia del documento. Farmacia y Almacén pueden expedir el total
+autorizado desde el origen y recibir por lote en el destino. La tabla muestra
+las unidades expedidas, aceptadas, dañadas y aún en tránsito. Una recepción
+parcial conserva el remanente y la pantalla actualiza las existencias de la
+sede tras confirmar una operación. Si se pierde la respuesta, el reintento
+usa la misma clave y los mismos datos dentro de la sesión del navegador.
