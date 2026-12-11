@@ -1,3 +1,5 @@
+import { guiasPorRol, guiaPublica, rolesIa, versionGuias } from "./ayuda/guias.ts";
+import { resolverAyuda, type InferenciaAyuda } from "./ayuda/servicio.ts";
 import { decidirRedistribucion, filtrosInforme, interpretacion, politica, redistribucion } from "./planeamiento/entrada.ts";
 import { controlLote, decidirControl, filtrosAuditoria, loteControl, operacionControl } from "./controles/entrada.ts";
 import { devolucion, evaluacion } from "./devoluciones/entrada.ts";
@@ -15,6 +17,7 @@ type Dependencias = {
   verificar(token: string): Promise<Identidad | null>;
   leerAcceso(identidad: Identidad): Promise<Acceso | null>;
   leerUbicaciones(identidad: Identidad, sede: string): Promise<Ubicacion[] | null>;
+  ayuda?: InferenciaAyuda;
   solicitudes?: {
     servicios?(identidad: Identidad, sede: string): Promise<unknown>;
     crear(identidad: Identidad, sede: string, datos: ReturnType<typeof solicitud>): Promise<unknown>;
@@ -78,6 +81,7 @@ export function crearApi(dependencias: Dependencias) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     const ruta = url.pathname;
+    const ayuda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/ayuda(\/reporte)?$/);
     const [, sede, recurso] = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/(ubicaciones|catalogo|recepciones|existencias)$/) ?? [];
 
     const demanda = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes(?:\/([^/]+)(\/autorizaciones)?)?$/);
@@ -89,10 +93,11 @@ export function crearApi(dependencias: Dependencias) {
     const auditoria = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/auditoria$/);
     const compromiso = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/reservas(?:\/([^/]+)(\/cierre)?)?$/);
     const traslado = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/traslados(?:\/([^/]+)(?:\/(autorizacion|expedicion|recepciones|faltantes)(?:\/([^/]+)\/aprobacion)?)?)?$/);
-    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado && !retorno && !control && !informe && !planeamiento) {
+    if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado && !retorno && !control && !informe && !planeamiento && !ayuda) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
-    const metodos = informe ? ["GET"] : planeamiento ? (planeamiento[2]==="redistribuciones" && !planeamiento[3] ? ["GET","POST"] : ["POST"]) : control ? (control[2] === "auditoria" ? ["GET"] : control[2] === "lotes" ? ["GET","POST"] : ["POST"]) : retorno ? (retorno[3] ? ["POST"] : ["GET", "POST"]) : traslado ? (traslado[2] && !traslado[3] ? ["GET"] : ["POST"]) : compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
+    const metodos = ayuda ? (ayuda[2] ? ["POST"] : ["GET", "POST"])
+      : informe ? ["GET"] : planeamiento ? (planeamiento[2]==="redistribuciones" && !planeamiento[3] ? ["GET","POST"] : ["POST"]) : control ? (control[2] === "auditoria" ? ["GET"] : control[2] === "lotes" ? ["GET","POST"] : ["POST"]) : retorno ? (retorno[3] ? ["POST"] : ["GET", "POST"]) : traslado ? (traslado[2] && !traslado[3] ? ["GET"] : ["POST"]) : compromiso ? (compromiso[3] ? [compromiso[4] ? "POST" : "GET"] : ["GET", "POST"]) : auditoria ? ["GET"] : salida ? [salida[3] === "operaciones-despacho" ? "GET" : "POST"] : demanda ? (demanda[2] ? [demanda[3] ? "POST" : "GET"] : ["GET", "POST"]) : recurso === "recepciones" ? ["POST"] : recurso === "catalogo" ? ["GET", "POST"] : ["GET"];
     if (!metodos.includes(request.method)) {
       return Response.json(
         { codigo: "METODO_NO_PERMITIDO" },
@@ -113,6 +118,7 @@ export function crearApi(dependencias: Dependencias) {
     try {
       const identidad = await dependencias.verificar(token);
       if (!identidad) return faltaSesion();
+      if (ayuda) return await manejarAyuda(dependencias, request, url, identidad, ayuda[1], Boolean(ayuda[2]));
       if (informe || planeamiento) {
         return await manejarPlaneamiento(dependencias.planeamiento,request,identidad,url.searchParams,planeamiento);
       }
@@ -162,6 +168,37 @@ export function crearApi(dependencias: Dependencias) {
       return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
     }
   };
+}
+
+async function manejarAyuda(dependencias: Dependencias, request: Request, url: URL,
+  identidad: Identidad, sede: string, reporte: boolean) {
+  const rol = url.searchParams.get("rol");
+  const acceso = await dependencias.leerAcceso(identidad);
+  if (!rol || !acceso?.asignaciones.some(a => a.sedeId === sede && a.rol === rol)) {
+    return Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers });
+  }
+  const guias = guiasPorRol(rol);
+  const consulta = rolesIa.includes(rol);
+  if (request.method === "GET") {
+    return Response.json({ guias: guias.map(guiaPublica), consulta }, { headers });
+  }
+  if (!consulta) return Response.json({ codigo: "ACCESO_DENEGADO" }, { status: 403, headers });
+  const datos = await leerJson(request);
+  if (!datos || typeof datos !== "object" || Array.isArray(datos) || Object.keys(datos).length !== 2) {
+    throw new ErrorInventario("DATOS_INVALIDOS");
+  }
+  if (reporte) {
+    if (!("guia" in datos) || !("version" in datos) || datos.version !== versionGuias
+      || !guias.some(g => g.id === datos.guia)) throw new ErrorInventario("DATOS_INVALIDOS");
+    console.info("medstock_ayuda_reporte", { guia: datos.guia, version: versionGuias, rol });
+    return new Response(null, { status: 204, headers });
+  }
+  if (!("pregunta" in datos) || typeof datos.pregunta !== "string" || !datos.pregunta.trim()
+    || datos.pregunta.length > 320 || !("pantalla" in datos) || typeof datos.pantalla !== "string"
+    || (datos.pantalla !== "" && !guias.some(g => g.pantalla === datos.pantalla))) {
+    throw new ErrorInventario("DATOS_INVALIDOS");
+  }
+  return Response.json(await resolverAyuda(rol, datos.pantalla, datos.pregunta, dependencias.ayuda), { headers });
 }
 
 async function manejarInventario(

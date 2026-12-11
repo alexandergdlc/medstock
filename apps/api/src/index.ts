@@ -1,3 +1,5 @@
+import { reservarCupoAyuda } from "./ayuda/cuota.ts";
+import type { InferenciaAyuda } from "./ayuda/servicio.ts";
 import { informe, publicarPolitica, revisarLote } from "./planeamiento/repositorio.ts";
 import { leerRedistribuciones, proponerRedistribucion, revisarRedistribucion } from "./planeamiento/redistribucion.ts";
 import { consultarAuditoriaControl, consultarControl, decidirOperacion, ejecutarOperacion, proponerControl, registrarControl } from "./controles/repositorio.ts";
@@ -17,6 +19,14 @@ type Configuracion = {
   MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS?: string;
   MEDSTOCK_AUTH_ISSUER?: string;
   MEDSTOCK_AUTH_PUBLIC_KEY?: string;
+  MEDSTOCK_AYUDA_MODO?: string;
+  AI?: {
+    run(modelo: string, entrada: {
+      messages: Parameters<InferenciaAyuda["inferir"]>[0];
+      max_tokens: number;
+      temperature: number;
+    }): Promise<unknown>;
+  };
   HYPERDRIVE?: ConexionHyperdrive;
 };
 
@@ -43,7 +53,14 @@ async function observarDependencia<T>(etapa: string, operacion: () => Promise<T>
 
 export default {
   fetch(request: Request, env: Configuracion): Promise<Response> {
+    const ai = env.MEDSTOCK_AYUDA_MODO === "workers-free-verificado" ? env.AI : undefined;
     return crearApi({
+      ayuda: ai && {
+        reservar: () => observarDependencia("cuota_ayuda", () => reservarCupoAyuda(env.HYPERDRIVE)),
+        inferir: (messages) => ai.run("@cf/ibm-granite/granite-4.0-h-micro", {
+          messages, max_tokens: 150, temperature: 0.1,
+        }),
+      },
       async verificar(token) {
         const identidad = await observarDependencia("jwt", async () => {
           const emisor = env.MEDSTOCK_AUTH_ISSUER;
