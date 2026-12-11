@@ -90,10 +90,11 @@ export function confirmarRecepcion(conexion: Conexion, identidad: Identidad, sed
         WHERE pr.producto_id = ${l.productoId} AND pr.id = ${l.presentacionId}
       `;
       if (!presentacion) throw new ErrorInventario("PRESENTACION_NO_DISPONIBLE");
-      await tx`INSERT INTO medstock.lotes (producto_id, codigo, vence)
-        VALUES (${l.productoId}, ${l.lote}, ${l.vence}::date) ON CONFLICT DO NOTHING`;
+      const mes = l.vence.includes("/");
+      await tx`INSERT INTO medstock.lotes (producto_id, codigo, vence, vence_rotulo)
+        VALUES (${l.productoId}, ${l.lote}, ${mes ? null : l.vence}::date, ${mes ? l.vence : null}) ON CONFLICT DO NOTHING`;
       const [lote] = await tx<{ coincide: boolean }[]>`
-        SELECT vence = ${l.vence}::date AS coincide FROM medstock.lotes WHERE producto_id = ${l.productoId} AND codigo = ${l.lote}
+        SELECT coalesce(vence_rotulo,to_char(vence,'YYYY-MM-DD')) = ${l.vence} AS coincide FROM medstock.lotes WHERE producto_id = ${l.productoId} AND codigo = ${l.lote}
       `;
       if (!lote?.coincide) throw new ErrorInventario("VENCIMIENTO_CONTRADICTORIO", 409);
       await tx`INSERT INTO medstock.lineas_recepcion
@@ -115,14 +116,14 @@ export function consultarExistencias(conexion: Conexion, identidad: Identidad, s
       WITH autorizacion AS (${ambito(sql, identidad, sede, rolesExistencias)}), saldos AS (
         SELECT jsonb_build_array(l.ubicacion_id, l.producto_id, l.lote, l.condicion)::text AS cursor,
           l.ubicacion_id AS "ubicacionId", l.producto_id AS "productoId", p.descripcion, l.lote,
-          to_char(k.vence, 'YYYY-MM-DD') AS vence, l.condicion, l.cantidad::text AS cantidad,
+          coalesce(to_char(medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence),'YYYY-MM-DD'),k.vence_rotulo) AS vence, l.condicion, l.cantidad::text AS cantidad,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
-                 AND k.vence > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+                 AND medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
                  AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
                THEN l.cantidad::text ELSE '0' END AS elegible,
           CASE WHEN l.condicion = 'utilizable' THEN c.total::text ELSE '0' END AS comprometido,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
-                 AND k.vence > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+                 AND medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
                  AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
                THEN greatest(l.cantidad - c.total, 0)::text ELSE '0' END AS disponible
         FROM autorizacion a CROSS JOIN medstock.saldo_lotes l

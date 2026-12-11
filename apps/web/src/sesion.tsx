@@ -1,3 +1,4 @@
+import { Planeamiento } from "./planeamiento";
 import { Controles } from "./controles";
 import { Devoluciones } from "./devoluciones";
 import { Traslados } from "./traslados";
@@ -115,6 +116,11 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                   farmacia={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "farmacia")}
                   responsable={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "responsable_farmaceutico")}
                   actualizarStock={() => setStockRevision(n => n + 1)} />}
+              {sedeActiva && (operador || rolesSede.includes("auditor")) &&
+                <Planeamiento key={"planeamiento-"+sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+                  sedes={[...new Set(acceso.asignaciones.filter(a=>["farmacia","almacenero","responsable_sede","responsable_farmaceutico","auditor"].includes(a.rol)).map(a=>a.sedeId))]}
+                  politica={rolesSede.includes("responsable_farmaceutico")} redistribuir={rolesSede.includes("responsable_sede")}
+                  exportar={responsable || rolesSede.includes("auditor")} />}
               {sedeActiva && (operador || rolesSede.includes("auditor")) &&
                 <Controles key={"controles-"+sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
                   operador={operador} responsable={responsable} farmaceutico={rolesSede.includes("responsable_farmaceutico")}

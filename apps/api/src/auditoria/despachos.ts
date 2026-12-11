@@ -11,7 +11,11 @@ export function leerAuditoriaDespacho(conexion: Conexion, identidad: Identidad, 
              ELSE 'ENTREGA_PARCIAL_ACEPTADA' END AS motivo,
         (SELECT coalesce(json_agg(json_build_object(
           'lineaId', x.linea_id, 'productoId', x.producto_id, 'lote', x.lote,
-          'vence', to_char(l.vence, 'YYYY-MM-DD'), 'unidades', x.unidades
+          'vence', coalesce((SELECT k->>'vence' FROM jsonb_array_elements(
+            CASE WHEN jsonb_typeof(d.constancia->'lineas')='array' THEN d.constancia->'lineas' ELSE '[]'::jsonb END
+          ) c CROSS JOIN LATERAL jsonb_array_elements(c->'lotes') k
+            WHERE c->>'lineaId'=x.linea_id::text AND k->>'lote'=x.lote LIMIT 1),
+            to_char(l.vence,'YYYY-MM-DD')), 'unidades', x.unidades
         ) ORDER BY x.linea_id, l.vence, x.lote), '[]'::json)
         FROM medstock.salidas_lote x
         JOIN medstock.lotes l ON l.producto_id = x.producto_id AND l.codigo = x.lote

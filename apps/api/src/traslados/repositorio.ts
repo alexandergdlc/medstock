@@ -1,3 +1,4 @@
+import { bloquearSedes, evaluarOrigen } from "../planeamiento/redistribucion.ts";
 import { asignar } from "../despachos/repositorio.ts";
 import { bloquearStock } from "../inventario/bloqueo.ts";
 import type { Sql } from "postgres";
@@ -143,6 +144,17 @@ export function expedirTraslado(conexion: Conexion, identidad: Identidad, sede: 
       SELECT l.producto_id AS "productoId", l.unidades, p.activo FROM medstock.lineas_traslado l
       JOIN medstock.productos p ON p.id = l.producto_id WHERE l.traslado_id = ${id}::uuid ORDER BY l.producto_id
     `;
+    const [plan] = await tx<{producto:string; lote:string; origen:string; destino:string; ubicacionOrigen:string;
+      ubicacionDestino:string; unidades:number; dias:number}[]>`
+      SELECT p.producto_id AS producto,p.lote,p.sede_origen AS origen,p.sede_destino AS destino,
+        p.ubicacion_origen AS "ubicacionOrigen",p.ubicacion_destino AS "ubicacionDestino",p.unidades,p.dias_transporte AS dias
+      FROM medstock.decisiones_redistribucion d JOIN medstock.propuestas_redistribucion p ON p.id=d.propuesta_id
+      WHERE d.traslado_id=${id}::uuid
+    `;
+    if (plan) {
+      await bloquearSedes(tx,plan.destino,plan.origen,plan.producto);
+      await evaluarOrigen(tx,plan.destino,plan);
+    }
     await bloquearStock(tx, sede, traslado.ubicacion, lineas.map(l => l.productoId));
     const lotes = [];
     for (const [i, l] of lineas.entries()) {
@@ -188,7 +200,7 @@ export function recibirTraslado(
     const pendientes = await tx<{ producto_id: string; lote: string; en_transito: number; elegible: boolean }[]>`
       SELECT x.producto_id,x.lote,x.en_transito,p.activo AND
         NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=s.id AND b.producto_id=x.producto_id AND b.lote=x.lote) AND
-        k.vence > (statement_timestamp() AT TIME ZONE s.zona_horaria)::date AS elegible
+        medstock.vence_operativo(s.id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE s.zona_horaria)::date AS elegible
       FROM medstock.transito_traslados x JOIN medstock.productos p ON p.id=x.producto_id
       JOIN medstock.lotes k ON k.producto_id=x.producto_id AND k.codigo=x.lote
       JOIN medstock.sedes s ON s.id=${sede}

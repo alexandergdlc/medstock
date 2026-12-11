@@ -217,7 +217,8 @@ export function Inventario({ sede, token, roles, ubicaciones }: {
               <option value="">Selecciona una presentación</option>
               {presentaciones.map(p => <option key={p.id} value={p.id}>{p.id} × {p.factor}</option>)}</select></label>
             <label>Lote<input value={l.lote} required maxLength={80} onChange={e => cambiarLinea(l.id, { lote: e.target.value })} /></label>
-            <label>Vencimiento<input type="date" value={l.vence} required onChange={e => cambiarLinea(l.id, { vence: e.target.value })} /></label>
+            <label>Vencimiento (AAAA-MM-DD o MM/AAAA)<input value={l.vence} required maxLength={10}
+              pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{4}" onChange={e => cambiarLinea(l.id, { vence: e.target.value })} /></label>
             <label>Cantidad de presentaciones<input {...entero} value={l.cantidad || ""} onChange={e => cambiarLinea(l.id, { cantidad: e.target.valueAsNumber })} /></label>
             <label>Condición<select value={l.condicion} onChange={e => cambiarLinea(l.id, { condicion: e.target.value })}>
               {Object.entries(condiciones).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}</select></label>

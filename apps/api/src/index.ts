@@ -1,3 +1,5 @@
+import { informe, publicarPolitica, revisarLote } from "./planeamiento/repositorio.ts";
+import { leerRedistribuciones, proponerRedistribucion, revisarRedistribucion } from "./planeamiento/redistribucion.ts";
 import { consultarAuditoriaControl, consultarControl, decidirOperacion, ejecutarOperacion, proponerControl, registrarControl } from "./controles/repositorio.ts";
 import { consultarDevoluciones, evaluarDevolucion, registrarDevolucion } from "./devoluciones/repositorio.ts";
 import { aprobarFaltante, registrarFaltante, autorizarTraslado, crearTraslado, expedirTraslado, leerTraslado, recibirTraslado } from "./traslados/repositorio.ts";
@@ -66,6 +68,14 @@ export default {
         autorizar: (identidad, sede, id, datos) => observarDependencia("solicitudes", () => autorizarSolicitud(env.HYPERDRIVE, identidad, sede, id, datos)),
       },
       auditarDespacho: (...args) => observarDependencia("auditoria_despacho", () => leerAuditoriaDespacho(env.HYPERDRIVE, ...args)),
+      planeamiento: {
+        informe: (...args) => observarDependencia("planeamiento", () => informe(env.HYPERDRIVE, ...args)),
+        politica: (...args) => observarDependencia("planeamiento", () => publicarPolitica(env.HYPERDRIVE, ...args)),
+        interpretar: (...args) => observarDependencia("planeamiento", () => revisarLote(env.HYPERDRIVE, ...args)),
+        propuestas: (...args) => observarDependencia("planeamiento", () => leerRedistribuciones(env.HYPERDRIVE, ...args)),
+        proponer: (...args) => observarDependencia("planeamiento", () => proponerRedistribucion(env.HYPERDRIVE, ...args)),
+        decidir: (...args) => observarDependencia("planeamiento", () => revisarRedistribucion(env.HYPERDRIVE, ...args)),
+      },
       controles: {
         consultar: (...args) => observarDependencia("controles", () => consultarControl(env.HYPERDRIVE, ...args)),
         lote: (...args) => observarDependencia("controles", () => registrarControl(env.HYPERDRIVE, ...args)),
