@@ -1,4 +1,4 @@
-import { solicitudTraslado } from "./traslados/entrada.ts";
+import { recepcionTraslado, solicitudTraslado } from "./traslados/entrada.ts";
 import { cierre, reserva } from "./reservas/entrada.ts";
 import { confirmacion, consentimiento, propuesta } from "./despachos/entrada.ts";
 import { autorizacion, solicitud } from "./solicitudes/entrada.ts";
@@ -20,6 +20,8 @@ type Dependencias = {
     crear(identidad: Identidad, sede: string, clave: string, datos: ReturnType<typeof solicitudTraslado>): Promise<{ id: string; repetida: boolean } | null>;
     leer(identidad: Identidad, sede: string, id: string): Promise<unknown>;
     autorizar(identidad: Identidad, sede: string, id: string): Promise<unknown>;
+    expedir(identidad: Identidad, sede: string, id: string, clave: string): Promise<{ id: string; repetida: boolean } | null>;
+    recibir(identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof recepcionTraslado>): Promise<{ id: string; repetida: boolean } | null>;
   };
   reservas?: {
     listar(identidad: Identidad, sede: string, solicitud: string): Promise<unknown>;
@@ -54,7 +56,7 @@ export function crearApi(dependencias: Dependencias) {
     const salida = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/(propuestas-despacho|consentimientos-parciales|despachos|operaciones-despacho)(?:\/([^/]+))?$/);
     const auditoria = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/despachos\/([^/]+)\/auditoria$/);
     const compromiso = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/solicitudes\/([^/]+)\/reservas(?:\/([^/]+)(\/cierre)?)?$/);
-    const traslado = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/traslados(?:\/([^/]+)(\/autorizacion)?)?$/);
+    const traslado = ruta.match(/^\/api\/sedes\/([a-z0-9-]{1,64})\/traslados(?:\/([^/]+)(?:\/(autorizacion|expedicion|recepciones))?)?$/);
     if (ruta !== "/api/health" && ruta !== "/api/sesion" && !sede && !demanda && !salida && !auditoria && !compromiso && !traslado) {
       return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
     }
@@ -213,13 +215,21 @@ async function manejarReserva(
 async function manejarTraslado(
   modulo: Dependencias["traslados"], request: Request, identidad: Identidad, ruta: RegExpMatchArray,
 ) {
-  const [, sede, id, autoriza] = ruta;
+  const [, sede, id, operacion] = ruta;
   if (id && !uuid.test(id)) return Response.json({ codigo: "RUTA_NO_ENCONTRADA" }, { status: 404, headers });
   if (!modulo) return Response.json({ codigo: "SERVICIO_NO_DISPONIBLE" }, { status: 503, headers });
   let resultado: unknown;
   let status = 200;
-  if (id) {
-    resultado = autoriza ? await modulo.autorizar(identidad, sede, id) : await modulo.leer(identidad, sede, id);
+  if (operacion === "expedicion" || operacion === "recepciones") {
+    const clave = request.headers.get("Idempotency-Key");
+    if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");
+    const aplicado = operacion === "expedicion"
+      ? await modulo.expedir(identidad, sede, id, clave)
+      : await modulo.recibir(identidad, sede, id, clave, recepcionTraslado(await leerJson(request)));
+    resultado = aplicado && { id: aplicado.id };
+    status = aplicado?.repetida ? 200 : 201;
+  } else if (id) {
+    resultado = operacion === "autorizacion" ? await modulo.autorizar(identidad, sede, id) : await modulo.leer(identidad, sede, id);
   } else {
     const clave = request.headers.get("Idempotency-Key");
     if (!clave || !uuid.test(clave)) throw new ErrorInventario("CLAVE_INVALIDA");

@@ -14,11 +14,19 @@ misma clave y contenido devuelve la referencia original.
 | `GET /api/sedes/{sede}/traslados/{id}` | Consultar el documento dentro de su ámbito. |
 | `POST /api/sedes/{origen}/traslados/{id}/autorizacion` | Autorizar desde el origen y conservar el actor de la primera decisión. |
 
-El diseño de expedición y recepción sigue RN-018 y RN-019. La expedición
-debe consumir únicamente libre elegible en origen bajo los bloqueos de
-inventario existentes y acreditar tránsito por lote. La recepción debe
-descontar del tránsito lo aceptado y observado, acreditar por condición y
-conservar lo faltante. La prueba de cierre de PL-011 exige expedir 20,
-recibir 12, dejar 8 en tránsito, segregar daños y verificar el reintento sin
-doble crédito. La expedición, recepción, resolución de diferencias y
-pantalla quedan pendientes.
+La expedición y recepción siguen RN-018 y RN-019. Farmacia y Almacén
+expiden o reciben únicamente en su sede asignada. La expedición usa el
+stock libre por FEFO y registra tránsito por lote. La recepción descuenta
+del tránsito lo aceptado y dañado y acredita el destino como utilizable o
+en cuarentena. Lo no recibido sigue en tránsito. Ambas escrituras toman
+los bloqueos de inventario y se pueden repetir con la misma clave.
+
+| Ruta | Operación |
+| --- | --- |
+| `POST /api/sedes/{origen}/traslados/{id}/expedicion` | Expedir el total autorizado con Idempotency-Key. |
+| `POST /api/sedes/{destino}/traslados/{id}/recepciones` | Recibir por lote con Idempotency-Key y observación para daños. |
+
+La prueba parte de 30 en origen. Expide 20 y recibe 12 (10 utilizables y 2
+en cuarentena), dejando 8 en tránsito. Los reenvíos concurrentes conservan
+una sola salida y un solo crédito. Quedan pendientes la pantalla y la
+resolución documentada de faltantes.

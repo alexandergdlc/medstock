@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import postgres from "postgres";
 import { crearApi } from "../src/api.ts";
-import { autorizarTraslado, crearTraslado, leerTraslado } from "../src/traslados/repositorio.ts";
+import { autorizarTraslado, crearTraslado, expedirTraslado, leerTraslado, recibirTraslado } from "../src/traslados/repositorio.ts";
 
 function conexionQa(nombre) {
   const url = new URL(process.env[nombre]);
@@ -12,7 +12,7 @@ function conexionQa(nombre) {
   return url.href;
 }
 
-test("PL-011 solicita en destino, autoriza en origen y conserva las existencias", async t => {
+test("PL-011 expide 20, acredita 12 una vez, segrega 2 y conserva 8 en tránsito", async t => {
   const admin = postgres(conexionQa("MEDSTOCK_TEST_ADMIN_URL"), {max:1});
   t.after(() => admin.end());
   const conexion = conexionQa("MEDSTOCK_TEST_API_URL");
@@ -26,7 +26,8 @@ test("PL-011 solicita en destino, autoriza en origen y conserva las existencias"
       (${emisor},${sujetos.otra},'qa-traslado-otra')`;
     await sql`INSERT INTO medstock.asignaciones_sede(trabajador_id,sede_id,rol) VALUES
       ('qa-traslado-origen','sede-01','responsable_sede'),('qa-traslado-destino','sede-02','responsable_sede'),
-      ('qa-traslado-otra','sede-03','responsable_sede')`;
+      ('qa-traslado-otra','sede-03','responsable_sede'),
+      ('qa-traslado-origen','sede-01','almacenero'),('qa-traslado-destino','sede-02','farmacia')`;
     await sql`INSERT INTO medstock.productos(id,tipo,descripcion,unidad_base,fabricante) VALUES
       (${producto},'insumo','Producto traslado','unidad','QA')`;
     await sql`INSERT INTO medstock.presentaciones(producto_id,id,factor) VALUES (${producto},'unidad',1)`;
@@ -40,6 +41,8 @@ test("PL-011 solicita en destino, autoriza en origen y conserva las existencias"
     verificar: async token => Object.hasOwn(sujetos,token)?{emisor,sujeto:sujetos[token]}:null,
     leerAcceso:async()=>null,leerUbicaciones:async()=>null,
     traslados:{
+      expedir:(...args)=>expedirTraslado(conexion,...args),
+      recibir:(...args)=>recibirTraslado(conexion,...args),
       crear:(...args)=>crearTraslado(conexion,...args),
       leer:(...args)=>leerTraslado(conexion,...args),
       autorizar:(...args)=>autorizarTraslado(conexion,...args),
@@ -75,4 +78,31 @@ test("PL-011 solicita en destino, autoriza en origen y conserva las existencias"
   assert.equal(detalle.autorizadorId,"qa-traslado-origen");
   assert.deepEqual(detalle.lineas,[{productoId:producto,unidades:20}]);
   assert.deepEqual([...await stock()],[{sede_id:"sede-01",cantidad:30}]);
+  const claveExpedir=randomUUID();
+  assert.equal((await pedir("sede-02",ruta+"/expedicion","destino","POST",null,claveExpedir))[0],403);
+  const salidas=await Promise.all([1,2].map(()=>pedir("sede-01",ruta+"/expedicion","origen","POST",null,claveExpedir)));
+  assert.deepEqual(salidas.map(r=>r[0]).sort(),[200,201]);
+  assert.deepEqual([...await stock()],[{sede_id:"sede-01",cantidad:10}]);
+  const [,enCamino]=await pedir("sede-02",ruta,"destino");
+  assert.equal(enCamino.estado,"en_transito");
+  assert.equal(enCamino.transito[0].enTransito,20);
+  const recibidas={lineas:[{productoId:producto,lote:"QA-PL011",aceptadas:10,danadas:2,observacion:"Embalaje sintético dañado"}]};
+  const claveRecibir=randomUUID();
+  assert.equal((await pedir("sede-01",ruta+"/recepciones","origen","POST",recibidas,claveRecibir))[0],403);
+  const entradas=await Promise.all([1,2].map(()=>pedir("sede-02",ruta+"/recepciones","destino","POST",recibidas,claveRecibir)));
+  assert.deepEqual(entradas.map(r=>r[0]).sort(),[200,201]);
+  assert.equal(entradas[0][1].id,entradas[1][1].id);
+  const [,parcial]=await pedir("sede-02",ruta,"destino");
+  assert.deepEqual(parcial.transito,[{productoId:producto,lote:"QA-PL011",expedidas:20,aceptadas:10,danadas:2,enTransito:8}]);
+  const excesiva={lineas:[{productoId:producto,lote:"QA-PL011",aceptadas:9,danadas:0}]};
+  assert.equal((await pedir("sede-02",ruta+"/recepciones","destino","POST",excesiva,randomUUID()))[1].codigo,"TRANSITO_INSUFICIENTE");
+  assert.equal((await pedir("sede-02",ruta+"/recepciones","destino","POST",excesiva,claveRecibir))[1].codigo,"CLAVE_REUTILIZADA");
+  const finales=await admin`SELECT sede_id,condicion,cantidad::int FROM medstock.saldo_lotes
+    WHERE producto_id=${producto} ORDER BY sede_id,condicion`;
+  assert.deepEqual([...finales],[
+    {sede_id:"sede-01",condicion:"utilizable",cantidad:10},
+    {sede_id:"sede-02",condicion:"cuarentena",cantidad:2},
+    {sede_id:"sede-02",condicion:"utilizable",cantidad:10},
+  ]);
+  assert.equal(finales.reduce((n,l)=>n+l.cantidad,0)+parcial.transito[0].enTransito,30);
 });
