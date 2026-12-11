@@ -4,7 +4,7 @@ import type { Sql } from "postgres";
 import { conConexion, type Conexion } from "../acceso/repositorio.ts";
 import type { Identidad } from "../acceso/sesion.ts";
 import { ErrorInventario } from "../inventario/entrada.ts";
-import type { recepcionTraslado, solicitudTraslado } from "./entrada.ts";
+import type { faltanteTraslado, recepcionTraslado, solicitudTraslado } from "./entrada.ts";
 
 function permiso(sql: Sql, identidad: Identidad, sede: string, roles: string[]) {
   return sql<{ id: string }[]>`
@@ -61,18 +61,27 @@ export function leerTraslado(conexion: Conexion, identidad: Identidad, sede: str
         t.solicitante_id AS "solicitanteId", t.solicitada_en AS "solicitadaEn",
         CASE WHEN e.traslado_id IS NOT NULL THEN
           CASE WHEN EXISTS (SELECT 1 FROM medstock.transito_traslados x WHERE x.traslado_id = t.id AND x.en_transito > 0)
-            THEN 'en_transito' ELSE 'recibido' END
+            THEN 'en_transito'
+            WHEN EXISTS (SELECT 1 FROM medstock.transito_traslados x WHERE x.traslado_id = t.id AND x.ajustadas > 0)
+            THEN 'conciliado' ELSE 'recibido' END
           WHEN a.traslado_id IS NULL THEN 'solicitado' ELSE 'autorizado' END AS estado,
         (SELECT coalesce(json_agg(json_build_object('productoId',x.producto_id,'lote',x.lote,
-          'expedidas',x.expedidas,'aceptadas',x.aceptadas,'danadas',x.danadas,'enTransito',x.en_transito)
+          'expedidas',x.expedidas,'aceptadas',x.aceptadas,'danadas',x.danadas,'ajustadas',x.ajustadas,'enTransito',x.en_transito)
           ORDER BY x.producto_id,x.lote),'[]'::json) FROM medstock.transito_traslados x WHERE x.traslado_id = t.id) AS transito,
+        (SELECT coalesce(json_agg(json_build_object(
+          'id',f.id,'productoId',f.producto_id,'lote',f.lote,'unidades',f.unidades,'motivo',f.motivo,
+          'evidencia',f.evidencia,'solicitanteId',f.solicitante_id,'solicitadaEn',f.solicitada_en,
+          'aprobadorId',j.aprobador_id,'aprobadoEn',j.aprobado_en)
+          ORDER BY f.solicitada_en,f.id),'[]'::json)
+          FROM medstock.faltantes_traslado f LEFT JOIN medstock.ajustes_transito j ON j.faltante_id = f.id
+          WHERE f.traslado_id = t.id) AS faltantes,
         a.actor_id AS "autorizadorId", a.autorizada_en AS "autorizadaEn",
         (SELECT json_agg(json_build_object('productoId',l.producto_id,'unidades',l.unidades) ORDER BY l.producto_id)
           FROM medstock.lineas_traslado l WHERE l.traslado_id = t.id) AS lineas
       FROM medstock.traslados t LEFT JOIN medstock.autorizaciones_traslado a ON a.traslado_id = t.id
       LEFT JOIN medstock.expediciones_traslado e ON e.traslado_id = t.id
       WHERE t.id = ${id}::uuid AND ${sede} IN (t.sede_origen,t.sede_destino)
-        AND EXISTS (${permiso(sql, identidad, sede, ["responsable_sede", "auditor", "farmacia", "almacenero"])})
+        AND EXISTS (${permiso(sql, identidad, sede, ["responsable_sede", "responsable_farmaceutico", "auditor", "farmacia", "almacenero"])})
     `;
     return fila ?? null;
   });
@@ -201,5 +210,64 @@ export function recibirTraslado(
       aceptadas:l.aceptadas, danadas:l.danadas, observacion:l.observacion,
     })))}`;
     return { id:nueva.id, repetida:false };
+  }));
+}
+
+const rolesAprobacion = ["responsable_sede", "responsable_farmaceutico"];
+
+export function registrarFaltante(
+  conexion: Conexion, identidad: Identidad, sede: string, id: string, clave: string, datos: ReturnType<typeof faltanteTraslado>,
+) {
+  return conConexion(conexion, sql => sql.begin(async transaccion => {
+    const tx = transaccion as unknown as Sql;
+    await bloquearTraslado(tx, id);
+    const [actor] = await permiso(tx, identidad, sede, [...rolesCustodia, ...rolesAprobacion]);
+    const [traslado] = await tx`SELECT id FROM medstock.traslados WHERE id = ${id}::uuid AND sede_destino = ${sede}`;
+    if (!actor || !traslado) return null;
+    const [previo] = await tx<{id: string; coincide: boolean}[]>`
+      SELECT id, solicitante_id = ${actor.id} AND producto_id = ${datos.productoId} AND lote = ${datos.lote}
+        AND unidades = ${datos.unidades} AND motivo = ${datos.motivo} AND evidencia = ${datos.evidencia} AS coincide
+      FROM medstock.faltantes_traslado WHERE traslado_id = ${id}::uuid AND clave = ${clave}::uuid
+    `;
+    if (previo) {
+      if (!previo.coincide) throw new ErrorInventario("CLAVE_REUTILIZADA", 409);
+      return { id: previo.id, repetida: true };
+    }
+    const [saldo] = await tx<{en_transito: number}[]>`
+      SELECT en_transito FROM medstock.transito_traslados
+      WHERE traslado_id = ${id}::uuid AND producto_id = ${datos.productoId} AND lote = ${datos.lote}
+    `;
+    if (!saldo || saldo.en_transito < datos.unidades) throw new ErrorInventario("TRANSITO_INSUFICIENTE", 409);
+    const [nuevo] = await tx<{id: string}[]>`
+      INSERT INTO medstock.faltantes_traslado (traslado_id, producto_id, lote, sede_id, solicitante_id, clave, unidades, motivo, evidencia)
+      VALUES (${id}::uuid,${datos.productoId},${datos.lote},${sede},${actor.id},${clave}::uuid,${datos.unidades},${datos.motivo},${datos.evidencia})
+      RETURNING id
+    `;
+    return { id: nuevo.id, repetida: false };
+  }));
+}
+
+export function aprobarFaltante(conexion: Conexion, identidad: Identidad, sede: string, id: string, faltante: string) {
+  return conConexion(conexion, sql => sql.begin(async transaccion => {
+    const tx = transaccion as unknown as Sql;
+    await bloquearTraslado(tx, id);
+    const [actor] = await permiso(tx, identidad, sede, rolesAprobacion);
+    if (!actor) return null;
+    const [propuesta] = await tx<{solicitante_id: string; unidades: number; en_transito: number; aprobada: boolean}[]>`
+      SELECT f.solicitante_id, f.unidades, x.en_transito, a.faltante_id IS NOT NULL AS aprobada
+      FROM medstock.faltantes_traslado f
+      JOIN medstock.transito_traslados x USING (traslado_id, producto_id, lote)
+      LEFT JOIN medstock.ajustes_transito a ON a.faltante_id = f.id
+      WHERE f.traslado_id = ${id}::uuid AND f.id = ${faltante}::uuid AND f.sede_id = ${sede}
+    `;
+    if (!propuesta) return null;
+    if (propuesta.solicitante_id === actor.id) throw new ErrorInventario("FALTANTE_REQUIERE_OTRO_APROBADOR", 403);
+    if (propuesta.aprobada) return { id: faltante, repetida: true };
+    if (propuesta.unidades > propuesta.en_transito) throw new ErrorInventario("TRANSITO_INSUFICIENTE", 409);
+    await tx`
+      INSERT INTO medstock.ajustes_transito (faltante_id, solicitante_id, aprobador_id)
+      VALUES (${faltante}::uuid,${propuesta.solicitante_id},${actor.id})
+    `;
+    return { id: faltante, repetida: false };
   }));
 }

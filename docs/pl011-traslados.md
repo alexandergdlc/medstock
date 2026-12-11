@@ -28,7 +28,7 @@ los bloqueos de inventario y se pueden repetir con la misma clave.
 
 La prueba parte de 30 en origen. Expide 20 y recibe 12 (10 utilizables y 2
 en cuarentena), dejando 8 en tránsito. Los reenvíos concurrentes conservan
-una sola salida y un solo crédito. Queda pendiente la resolución documentada de faltantes.
+una sola salida y un solo crédito.
 
 Desde **Mi acceso**, selecciona una sede y abre la consulta de **Traslados**
 con la referencia del documento. Farmacia y Almacén pueden expedir el total
@@ -37,3 +37,23 @@ las unidades expedidas, aceptadas, dañadas y aún en tránsito. Una recepción
 parcial conserva el remanente y la pantalla actualiza las existencias de la
 sede tras confirmar una operación. Si se pierde la respuesta, el reintento
 usa la misma clave y los mismos datos dentro de la sesión del navegador.
+
+## Resolución de faltantes por lote
+
+[RF-023 y CA-023](../specs/analisis/03-requisitos/08-requisitos-funcionales.md#rf-023--resolver-diferencia-de-traslado)
+aplican [RN-019, RN-021 y RN-031](../specs/analisis/02-negocio/07-reglas-del-negocio.md).
+Farmacia, Almacén o un responsable autorizado de destino registra la cantidad
+faltante por lote con motivo y referencia de evidencia. La propuesta conserva
+el saldo en tránsito. Un responsable de sede o responsable farmacéutico de
+destino, distinto del solicitante, puede aprobarla. Al aprobar, se vuelve a
+comprobar el saldo bajo el mismo bloqueo que usa recepción. El ajuste reduce
+el tránsito y conserva la constancia y los saldos físicos de origen y destino.
+
+| Ruta desde la sede de destino | Operación |
+| --- | --- |
+| `POST /api/sedes/{sede}/traslados/{id}/faltantes` | Registrar con Idempotency-Key, producto, lote, unidades, motivo y evidencia. |
+| `POST /api/sedes/{sede}/traslados/{id}/faltantes/{faltante}/aprobacion` | Aprobar una vez con un usuario autorizado distinto. |
+
+La migración 008 agrega las constancias y los ajustes de tránsito. Antes de
+publicar este cambio, aplicar la migración y los permisos de
+[traslados-api.sql](../db/roles/traslados-api.sql).

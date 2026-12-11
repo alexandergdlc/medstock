@@ -99,9 +99,10 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
                 ubicaciones={ubicaciones ?? []} />}
               {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva &&
-                ["responsable_sede", "auditor", "farmacia", "almacenero"].includes(a.rol)) &&
+                ["responsable_sede", "responsable_farmaceutico", "auditor", "farmacia", "almacenero"].includes(a.rol)) &&
                 <Traslados key={"traslados-" + sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
                   operador={acceso.asignaciones.some(a => a.sedeId === sedeActiva && ["farmacia", "almacenero"].includes(a.rol))}
+                  aprobador={acceso.asignaciones.some(a => a.sedeId === sedeActiva && ["responsable_sede", "responsable_farmaceutico"].includes(a.rol))}
                   actualizarStock={() => setStockRevision(n => n + 1)} />}
               {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva && (a.rol === "auditor" || a.rol === "farmacia"))
                 && <AuditoriaDespachos key={"auditoria-" + sedeActiva} sede={sedeActiva} token={token} ubicaciones={ubicaciones ?? []} />}
