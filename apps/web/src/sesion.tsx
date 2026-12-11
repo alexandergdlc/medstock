@@ -1,3 +1,4 @@
+import { Devoluciones } from "./devoluciones";
 import { Traslados } from "./traslados";
 import { AuditoriaDespachos } from "./auditoria";
 import { Solicitudes } from "./solicitudes";
@@ -103,6 +104,12 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 <Traslados key={"traslados-" + sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
                   operador={acceso.asignaciones.some(a => a.sedeId === sedeActiva && ["farmacia", "almacenero"].includes(a.rol))}
                   aprobador={acceso.asignaciones.some(a => a.sedeId === sedeActiva && ["responsable_sede", "responsable_farmaceutico"].includes(a.rol))}
+                  actualizarStock={() => setStockRevision(n => n + 1)} />}
+              {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva &&
+                ["farmacia", "responsable_farmaceutico", "auditor"].includes(a.rol)) &&
+                <Devoluciones key={"devoluciones-" + sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+                  farmacia={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "farmacia")}
+                  responsable={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "responsable_farmaceutico")}
                   actualizarStock={() => setStockRevision(n => n + 1)} />}
               {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva && (a.rol === "auditor" || a.rol === "farmacia"))
                 && <AuditoriaDespachos key={"auditoria-" + sedeActiva} sede={sedeActiva} token={token} ubicaciones={ubicaciones ?? []} />}
