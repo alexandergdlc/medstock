@@ -73,6 +73,14 @@ que cada grupo utilizable sea no negativo y que el número de constancias
 coincida con las acciones `confirmacion` completadas. Investiga las acciones
 fallidas antes de repetir el ensayo.
 
+Los puntos `despachos_cp01` del JSON crudo incluyen la clave de operación,
+el estado HTTP y el código de error de k6 para cada intento de confirmación.
+Una respuesta perdida puede haber dejado una constancia persistida. Cruza la
+clave con `medstock.despachos.clave` en la base aislada, o consulta el recurso
+`operaciones-despacho/{clave}` de la solicitud con la misma cuenta de Farmacia.
+Para un reintento usa la clave original. Conserva el JSON crudo en un
+directorio de pruebas privado y publica solo resultados agregados.
+
 ## Evidencia pendiente
 
 - E-08. Medir renderizado de navegador y demostrar incorporación de una cuarta sede.
