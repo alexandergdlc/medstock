@@ -86,3 +86,10 @@ button:disabled { opacity: .7; cursor: wait; }
 .detalle-auditoria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .7rem 1.2rem; }
 .detalle-auditoria dt { font-weight: 700; }
 .detalle-auditoria dd { margin: 0; overflow-wrap: anywhere; }
+
+.ayuda { max-width: 48rem; margin-block: 1.25rem; padding: 1rem clamp(1rem, 3vw, 1.5rem); border: 1px solid #c8d7d5; border-radius: 6px; background: #f4f8f7; }
+.ayuda h2 { margin: 0 0 .65rem; }
+.ayuda details { padding: .6rem 0; border-top: 1px solid #c8d7d5; }
+.ayuda summary { cursor: pointer; font-weight: 650; }
+.ayuda a { color: #164941; }
+.respuesta-ayuda { padding: .2rem 1rem .75rem; margin-top: 1rem; background: #e7f0ee; border-left: 3px solid #164941; }

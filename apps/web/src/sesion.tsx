@@ -1,3 +1,4 @@
+import { Ayuda } from "./ayuda";
 import { Planeamiento } from "./planeamiento";
 import { Controles } from "./controles";
 import { Devoluciones } from "./devoluciones";
@@ -97,6 +98,8 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
                 : !ubicaciones ? <p role="status">Consultando ubicaciones…</p>
                   : ubicaciones.length ? <ul>{ubicaciones.map((u) => <li key={u.id}>{u.nombre}</li>)}</ul>
                     : <p>Esta sede no tiene ubicaciones activas.</p>)}
+              {sedeActiva && <Ayuda key={JSON.stringify([sedeActiva, token])} sede={sedeActiva} token={token}
+                roles={[...new Set(rolesSede)].map(id => ({ id, nombre: roles[id] ?? id }))} />}
               {sedeActiva && <Inventario key={sedeActiva + "/" + stockRevision} sede={sedeActiva} token={token}
                 roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
                 ubicaciones={ubicaciones ?? []} />}

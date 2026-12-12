@@ -29,9 +29,10 @@ quedan fuera del alcance; no se simula validación farmacéutica.
 
 ## Modelo candidato y gratuidad
 
-Candidato de prueba: Cloudflare Workers AI con `@cf/meta/llama-3.2-3b-instruct`.
-La ficha oficial lo describe como modelo de diálogo multilingüe; la calidad en
-español se comprobará con E-17. No se fija como decisión técnica definitiva.
+El candidato inicial de prueba fue `@cf/meta/llama-3.2-3b-instruct` en Cloudflare
+Workers AI. Tras su retiro del catálogo activo, PL-015 documenta un
+[candidato vigente para ensayo](../../../docs/pl015-ayuda.md#activación-en-ensayo).
+La calidad en español se comprobará con E-17.
 
 La documentación consultada el 2026-11-05 publica una asignación gratuita de 10000
 neuronas/día para Workers AI. No equivale a 10000 mensajes ni a uso ilimitado; el

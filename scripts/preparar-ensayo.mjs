@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 const url = process.env.VITE_SUPABASE_URL?.trim();
 const clave = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 const hyperdrive = process.env.MEDSTOCK_APP_HYPERDRIVE_ID?.trim();
+const ayudaModo = process.env.MEDSTOCK_AYUDA_MODO?.trim();
 
 if (!url || !/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(url)) {
   throw new Error("Configura VITE_SUPABASE_URL con el origen HTTPS del proyecto de ensayo.");
@@ -12,6 +13,9 @@ if (!clave || !/^sb_publishable_[\w-]+$/.test(clave)) {
 }
 if (!hyperdrive || !/^[a-f0-9]{32}$/i.test(hyperdrive)) {
   throw new Error("Configura MEDSTOCK_APP_HYPERDRIVE_ID con el ID de Hyperdrive de ensayo.");
+}
+if (ayudaModo && ayudaModo !== "workers-free-verificado") {
+  throw new Error("MEDSTOCK_AYUDA_MODO debe estar vacío o ser workers-free-verificado.");
 }
 
 const api = new URL("../apps/api/", import.meta.url);
@@ -29,11 +33,13 @@ const configuracion = {
   vars: {
     MEDSTOCK_AUTH_ISSUER: `${url}/auth/v1`,
     MEDSTOCK_AUTH_PUBLIC_KEY: clave,
+    ...(ayudaModo && { MEDSTOCK_AYUDA_MODO: ayudaModo }),
     ...(process.env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS && {
       MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS: process.env.MEDSTOCK_RESERVA_VIGENCIA_SEGUNDOS,
     }),
   },
   hyperdrive: [{ binding: "HYPERDRIVE", id: hyperdrive }],
+  ...(ayudaModo && { ai: { binding: "AI" } }),
   observability: { enabled: true },
 };
 
