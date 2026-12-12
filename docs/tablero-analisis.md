@@ -66,7 +66,7 @@ Orden: revisar paquete → K-01/02/04 → K-03 (HLD y ADR) → LLD → implement
 La especificación está incorporada; K-17 no está terminada por integrar este PR.
 Su implementación viene después del flujo básico y sus guías. No reemplaza K-01 a K-16.
 
-## Corte vigente — 15 de noviembre de 2026
+## Corte histórico — 15 de noviembre de 2026
 
 PR #9/#10 integrados. Las secciones anteriores se conservan como historia; no describen
 trabajo de implementación ya terminado. Estado de ejecución actual y responsable en
@@ -79,3 +79,12 @@ no se marcan como terminados por integrar documentos.
 La [auditoría](auditoria-2026-11-15.md) registra el commit inspeccionado y brechas.
 Actualizar JSON, vista y registro de evidencia en cada avance; no mover estados
 solo por llegar la fecha. Revisión diaria durante el plan acelerado.
+
+## Corte de entrega — 12 de diciembre de 2026
+
+| Tarea | Estado | Evidencia y condición de cierre |
+|---|---|---|
+| PL-018 | En revisión | Regresión de acceso por sede, suite de integración, CP-01 a 1 VU y conciliación. Pendiente de integración. [PR #51](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430). |
+| PL-019 | En revisión | Informe técnico y manuales, con el recorrido escrito para la entrega académica. Pendiente de fijar la revisión común. [PR #52](https://github.com/alexandergdlc/medstock/pull/52). |
+| PL-020 | Pendiente | El respaldo final y la etiqueta dependen de la revisión aprobada para entrega. |
+| PL-021 | Pendiente | Depende de la publicación de la versión de entrega. |
