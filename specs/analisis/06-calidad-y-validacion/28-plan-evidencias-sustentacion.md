@@ -26,7 +26,7 @@ nunca solo una captura verde. Redactar secretos antes de guardar evidencias.
 | E-10 | Dominio/subdominio de ensayo, DNS, HTTPS y CDN documentados. Registrar resolución y respuesta HTTPS del despliegue real; no basta Hello World. | Por producir/verificar para la entrega final |
 | E-11 | Política de claves, TTL, invalidación y exclusiones. Mostrar miss/hit y actualización; una mutación nunca decide con saldo cacheado. | Por producir/verificar para la entrega final |
 | E-12 | Pipeline de controles, build y despliegue por ambiente. Un fallo bloquea publicación; un cambio válido despliega a ensayo y permite reversión. | Por producir/verificar para la entrega final |
-| E-13 | Script versionado, perfil, resultados crudos y conciliación. Ejecutar escalones hasta 2000 VU si presupuesto lo permite; informar resultados reales. | Por producir/verificar para la entrega final |
+| E-13 | Script versionado, CP-01 mínimo con 1 VU y dos sesiones QA, resultados crudos y conciliación por lote. | Verificado en el [smoke integrado](https://github.com/alexandergdlc/medstock/pull/48#issuecomment-7645096701) |
 | E-14 | Código, migraciones, esquema y datos sintéticos reproducibles. Preparar entorno limpio; no publicar secretos ni respaldos con información real. | Por producir/verificar para la entrega final |
 | E-15 | Informe con matriz, decisiones, resultados, límites y referencias. Cada afirmación de cumplimiento apunta a evidencia reproducible y commit. | Por producir/verificar para la entrega final |
 | E-16 | Guion, demostración y respuestas sobre decisiones. Defender FEFO, atomicidad, costo, fallos, escalabilidad y límites sin atribuir resultados inexistentes. | Por producir/verificar para la entrega final |
@@ -39,13 +39,10 @@ nunca solo una captura verde. Redactar secretos antes de guardar evidencias.
   simultáneas, evento pendiente tras caída y restauración. Mocks no acreditan atomicidad.
 - E2E: navegador y backend con identidad de farmacia, solicitante, almacén y auditor;
   probar sedes permitida/denegada, parcialidad y lectura sin permiso de modificar.
-- Carga k6: smoke → 100 → 500 → 1500 → 2000 VU como escalones propuestos; CP-01
-  define ritmo/mezcla/duración del pico. No sumar ejecuciones para decir que fueron
-  simultáneas ni sustituir VU por RPS. Conservar p50/p95/p99, tasa ofrecida/completada,
-  429/5xx/timeouts, conflictos de negocio separados, recursos del generador y saldo
-  reconciliado. Cero negativos/doble efecto es condición independiente de latencia.
-- Si el presupuesto no permite ensayo remoto de 2000 VU, reportarlo bloqueado;
-  separar ensayo local y remoto reducido. No extrapolar aprobación ni esconder cuotas.
+- Carga k6. Ejecutar las cuatro acciones de CP-01 con 1 VU y dos sesiones QA.
+  Conservar p95/p99, conteos, errores y saldo reconciliado. Cero negativos y cero
+  doble efecto son condiciones independientes de latencia. Registrar por separado
+  las corridas históricas y sus fallos.
 - Caché: comparar miss/hit, TTL e invalidación con el mismo dato; probar que una
   autorización o confirmación no consume una respuesta de saldo obsoleta.
 - CI/CD: registrar una ejecución fallida que bloquea despliegue y otra válida; verificar
@@ -63,7 +60,7 @@ nunca solo una captura verde. Redactar secretos antes de guardar evidencias.
 
 Preguntas a ensayar: ¿cómo se evita doble descuento?, ¿qué ocurre si cae la conexión
 tras confirmar?, ¿por qué tiempo real no garantiza integridad?, ¿cómo se invalida una
-reserva?, ¿qué prueba realmente 2000 VU?, ¿qué cambia al crear otra sede?, ¿qué no
+reserva?, ¿qué demuestra la prueba con 1 VU?, ¿qué cambia al crear otra sede?, ¿qué no
 protege una cadena de hashes ante un administrador?, ¿qué está fuera del alcance?
 
 ## Condición de entrega

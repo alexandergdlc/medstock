@@ -9,7 +9,7 @@
 Cadena ampliable, tres sedes de ensayo, catálogo compartido con saldos separados,
 medicamentos e insumos, solicitudes internas validadas por farmacia, conversiones
 explícitas, trazabilidad y operación individual del desarrollo. El propietario
-aceptó incorporar los procesos logísticos. El pico objetivo es 2 000 usuarios activos;
+aceptó incorporar los procesos logísticos. La planificación inicial propuso 2 000 usuarios activos;
 no fija por sí solo ritmo ni capacidad demostrada.
 
 ## Políticas concretas propuestas
@@ -52,7 +52,7 @@ confirmado. El borrador permite revisarlas sin pedir respuestas para cada párra
 | PN-002 | Duración de reservas, prioridades excepcionales, empates FEFO, umbrales de alertas/cobertura y ventana de demanda; momento de reserva y saldo parcial aceptados | Las cinco capacidades están incluidas; quedan parámetros y políticas operativas | Alexander con representantes operativos antes de diseñar cada capacidad |
 | PN-003 | Aprobaciones y resolución de diferencias | Integridad logística y correcciones | Responsable de cadena antes de diseñar I3 |
 | PN-004 | Roles finales y configuración de futuras existencias de servicio; frontera inicial aceptada | Alcance y privacidad | Alexander y organización antes de fijar permisos |
-| PN-005 | Perfil, volumen y tiempos objetivos de carga | Factibilidad de 2 000 usuarios y cuota | Alexander antes de plan de carga / diseño de rendimiento |
+| PN-005 | Perfil futuro de capacidad y tiempos objetivo | Capacidad máxima y cuotas fuera del smoke de entrega | Alexander antes de ampliar el ensayo |
 | PN-006 | Retención, respaldos, RPO/RTO y referencia confiable de auditoría | Recuperación y capacidad de detectar reescritura/truncado | Organización y arquitectura antes de producción |
 | PN-007 | Organización concreta, entrevistas y normativa aplicable consolidada | Validación externa y afirmaciones sanitarias | Alexander / profesional competente antes de alegar uso real |
 | PN-008 | Rúbrica de 16 criterios + IA documentadas; fecha 2026-12-04 comunicada; faltan hora, puntajes y aclaraciones docentes de diagramas | Forma de entrega | Alexander con docente antes de entrega académica |

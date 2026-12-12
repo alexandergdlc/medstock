@@ -23,7 +23,7 @@ con crecimiento configurable y evaluación explícita de carga.
 | OBJ-002 | Controlar disponibilidad y priorizar lotes elegibles | Casos FEFO, vencimiento, bloqueo y parcialidad con resultados esperados |
 | OBJ-003 | Reconstruir y verificar cada movimiento | Historial por lote, compensaciones, reintentos y detección de anomalías |
 | OBJ-004 | Limitar acceso según responsabilidades | Casos negativos de permiso, revocación y separación entre sedes |
-| OBJ-005 | Evaluar comportamiento bajo un pico de 2 000 usuarios activos | Informe con perfil, duración, latencias, errores y conciliación |
+| OBJ-005 | Verificar el recorrido bajo una carga mínima reproducible | Informe de CP-01 con 1 VU, duración, latencias, errores y conciliación |
 | OBJ-006 | Hacer la operación comprensible y el análisis verificable | Errores con seguimiento, recorridos reproducibles y enlaces de requisitos |
 
 ## Criterios de éxito del análisis

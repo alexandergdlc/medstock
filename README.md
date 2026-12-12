@@ -22,8 +22,9 @@ funcionales, 27 requisitos de calidad, 46 reglas de negocio, 21 casos de uso y
 todavía no están implementadas.
 
 La cadena debe admitir nuevas sedes por configuración. Tres clínicas serán los datos
-iniciales de demostración. El objetivo de 2 000 usuarios activos simultáneos requiere
-un perfil de carga y evidencia; no es capacidad ya demostrada.
+iniciales de demostración. La entrega verifica una prueba mínima con 1 usuario virtual.
+La capacidad máxima queda pendiente de una evaluación posterior con un perfil
+de carga y evidencia propios.
 
 ## Desarrollo local
 

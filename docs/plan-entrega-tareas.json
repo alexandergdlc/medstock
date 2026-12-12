@@ -623,7 +623,7 @@
         "E-09",
         "E-13"
       ],
-      "cierre": "Escalones hasta meta si presupuesto aprobado; crudos, p95/p99, errores y conciliación",
+      "cierre": "Smoke CP-01 con 1 VU y dos sesiones QA; crudos, p95/p99, errores y conciliación",
       "pr": null,
       "resultados": [],
       "distribucion_horas": {

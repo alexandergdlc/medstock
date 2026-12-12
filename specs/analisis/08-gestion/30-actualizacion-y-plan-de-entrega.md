@@ -22,7 +22,7 @@ no convierte el análisis en implementación ni valida la operación clínica.
 | MFA sensible | Recomendación por evaluar | ADR de identidad definirá acciones/nivel y verificación, no obligación implementada |
 | Identidades sintéticas sin múltiples Gmail | Instrucción confirmada | Sesiones de ensayo reales; selector solo DEV aislado |
 | DEV/QA/STAGING/PROD/DEMO/sandbox | Necesidades lógicas recibidas | Aislamiento explícito y mapeo físico por cuota; no seis nubes ya creadas |
-| Presupuesto/carga | Pendiente | Mantener límite gratuito hasta presupuesto explícito; meta 2000 VU no demostrada |
+| Presupuesto/carga | Prueba mínima acordada para el informe | CP-01 con 1 VU y dos sesiones QA. La capacidad máxima y cualquier presupuesto adicional quedan pendientes. |
 
 El cronograma provisional se sustituye por el plan basado en auditoría. Cada K mantiene
 su aceptación en 24/28; PL desglosa trabajo ejecutable sin renumerar RF/RN/CU/CA.

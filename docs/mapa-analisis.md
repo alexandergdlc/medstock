@@ -42,7 +42,7 @@ sus procesos internos. Se revisarán fuentes MINSA/DIGEMID y sus modificaciones.
 - Recepción, FEFO, traslados con tránsito y recepción, devoluciones con evaluación,
   ajustes autorizados, bloqueo/retiro de lotes y auditoría verificable.
 - Desarrollo individual y Cloudflare como plataforma prioritaria.
-- Objetivo de 2 000 usuarios activos simultáneos; falta perfil de carga.
+- Prueba mínima de entrega con 1 VU y dos sesiones de QA. Capacidad máxima pendiente.
 
 ## Pendientes por proceso
 
