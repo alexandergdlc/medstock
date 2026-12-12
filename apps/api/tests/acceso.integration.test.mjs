@@ -99,8 +99,26 @@ test("sesión firmada y autorización vigente sobre PostgreSQL QA", async (t) =>
     ubicaciones: [{ id: "farmacia-principal", nombre: "Farmacia principal" }],
   });
 
+  const sede4 = "/api/sedes/sede-04/ubicaciones";
+  assert.equal((await obtener(sede4, jwt)).status, 403);
+  await admin.begin(async (sql) => {
+    await sql`INSERT INTO medstock.sedes (id,nombre,zona_horaria)
+      VALUES ('sede-04','Cuarta sede sintética','America/Lima')`;
+    await sql`INSERT INTO medstock.ubicaciones (sede_id,id,nombre)
+      VALUES ('sede-04','farmacia-principal','Farmacia de la cuarta sede')`;
+  });
+  assert.equal((await obtener(sede4, jwt)).status, 403);
+  await admin`INSERT INTO medstock.asignaciones_sede (trabajador_id,sede_id,rol)
+    VALUES ('qa-farmacia','sede-04','farmacia')`;
+  const cuarta = await obtener(sede4, jwt);
+  assert.equal(cuarta.status, 200);
+  assert.deepEqual(await cuarta.json(), {
+    ubicaciones: [{ id: "farmacia-principal", nombre: "Farmacia de la cuarta sede" }],
+  });
+
   await admin`UPDATE medstock.asignaciones_sede SET activa = false WHERE trabajador_id = 'qa-farmacia'`;
   assert.equal((await obtener(sede1, jwt)).status, 403);
+  assert.equal((await obtener(sede4, jwt)).status, 403);
   const revocada = await obtener("/api/sesion", jwt);
   assert.deepEqual((await revocada.json()).asignaciones, []);
   await admin`UPDATE medstock.trabajadores SET activo = false WHERE id = 'qa-farmacia'`;
