@@ -113,20 +113,28 @@ function resultadoPrevio(anterior: { id: string; coincide: boolean }) {
 export function consultarExistencias(conexion: Conexion, identidad: Identidad, sede: string, cursor: string) {
   return conConexion(conexion, async (sql) => {
     const [resultado] = await sql<{ filas: Fila[] }[]>`
-      WITH autorizacion AS (${ambito(sql, identidad, sede, rolesExistencias)}), saldos AS (
-        SELECT jsonb_build_array(l.ubicacion_id, l.producto_id, l.lote, l.condicion)::text AS cursor,
+      WITH autorizacion AS (${ambito(sql, identidad, sede, rolesExistencias)}), pagina_lotes AS (
+        SELECT l.*, a.zona_horaria, clave.cursor
+        FROM autorizacion a CROSS JOIN medstock.saldo_lotes l
+        CROSS JOIN LATERAL (
+          SELECT jsonb_build_array(l.ubicacion_id, l.producto_id, l.lote, l.condicion)::text AS cursor
+        ) clave
+        WHERE l.sede_id = ${sede} AND l.cantidad > 0 AND clave.cursor > ${cursor}
+        ORDER BY clave.cursor LIMIT 51
+      ), pagina AS (
+        SELECT l.cursor,
           l.ubicacion_id AS "ubicacionId", l.producto_id AS "productoId", p.descripcion, l.lote,
           coalesce(to_char(medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence),'YYYY-MM-DD'),k.vence_rotulo) AS vence, l.condicion, l.cantidad::text AS cantidad,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
-                 AND medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+                 AND medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE l.zona_horaria)::date
                  AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
                THEN l.cantidad::text ELSE '0' END AS elegible,
           CASE WHEN l.condicion = 'utilizable' THEN c.total::text ELSE '0' END AS comprometido,
           CASE WHEN p.activo AND u.activa AND l.condicion = 'utilizable'
-                 AND medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE a.zona_horaria)::date
+                 AND medstock.vence_operativo(l.sede_id,k.producto_id,k.codigo,k.vence) > (statement_timestamp() AT TIME ZONE l.zona_horaria)::date
                  AND NOT EXISTS (SELECT 1 FROM medstock.lotes_bloqueados b WHERE b.sede_id=l.sede_id AND b.producto_id=l.producto_id AND b.lote=l.lote)
                THEN greatest(l.cantidad - c.total, 0)::text ELSE '0' END AS disponible
-        FROM autorizacion a CROSS JOIN medstock.saldo_lotes l
+        FROM pagina_lotes l
         JOIN medstock.lotes k ON k.producto_id = l.producto_id AND k.codigo = l.lote
         JOIN medstock.productos p ON p.id = l.producto_id
         JOIN medstock.ubicaciones u ON u.sede_id = l.sede_id AND u.id = l.ubicacion_id
@@ -134,8 +142,7 @@ export function consultarExistencias(conexion: Conexion, identidad: Identidad, s
           SELECT coalesce(sum(v.remanente),0) AS total FROM medstock.compromisos_vigentes v
           WHERE v.sede_id = l.sede_id AND v.ubicacion_id = l.ubicacion_id AND v.producto_id = l.producto_id AND v.lote = l.lote
         ) c
-        WHERE l.sede_id = ${sede} AND l.cantidad > 0
-      ), pagina AS (SELECT * FROM saldos WHERE cursor > ${cursor} ORDER BY cursor LIMIT 51)
+      )
       SELECT (SELECT COALESCE(json_agg(pagina ORDER BY cursor), '[]'::json) FROM pagina) AS filas FROM autorizacion
     `;
     return resultado ? pagina(resultado.filas) : null;

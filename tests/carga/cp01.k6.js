@@ -24,6 +24,7 @@ const perfiles = new SharedArray("pares QA de CP-01", () => {
 });
 const acciones = new Counter("acciones_cp01");
 const duracion = new Trend("duracion_accion_cp01", true);
+const despachos = new Counter("despachos_cp01");
 let cursor;
 export const options = {
   scenarios: { cp01: pico === 1
@@ -42,6 +43,7 @@ function pedir(metodo, ruta, nombre, token, cuerpo, esperado = 200, clave) {
   if (clave) headers["Idempotency-Key"] = clave;
   const res = http.request(metodo, origen + ruta, cuerpo ? JSON.stringify(cuerpo) : null,
     { timeout: "10s", redirects: 0, headers, tags: { name: nombre } });
+  if (clave) despachos.add(1, { clave, estado: String(res.status), error: String(res.error_code || 0) });
   if (!check(res, { [nombre + " HTTP " + esperado]: r => r.status === esperado })) return null;
   return res.json();
 }
