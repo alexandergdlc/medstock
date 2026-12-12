@@ -652,7 +652,7 @@
       "prioridad": "P0",
       "responsable": "Alexander",
       "asistencia": "Codex",
-      "estado": "Pendiente",
+      "estado": "En revisión",
       "evidencia": [
         "E-05",
         "E-06",
@@ -663,8 +663,10 @@
         "E-17"
       ],
       "cierre": "Cero defectos críticos abiertos; repetir pruebas afectadas; documentar límites reales",
-      "pr": null,
-      "resultados": [],
+      "pr": 51,
+      "resultados": [
+        "https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430"
+      ],
       "distribucion_horas": {
         "2026-11-30": 6
       }
@@ -691,7 +693,7 @@
       "prioridad": "P0",
       "responsable": "Alexander",
       "asistencia": "Codex",
-      "estado": "Pendiente",
+      "estado": "En revisión",
       "evidencia": [
         "E-01",
         "E-02",
@@ -701,9 +703,11 @@
         "E-15",
         "E-16"
       ],
-      "cierre": "Informe/presentación/código/migraciones coinciden en commit; instrucciones reproducibles",
-      "pr": null,
-      "resultados": [],
+      "cierre": "Informe, manuales, código y migraciones coinciden en la revisión de entrega; instrucciones reproducibles",
+      "pr": 52,
+      "resultados": [
+        "https://github.com/alexandergdlc/medstock/pull/52"
+      ],
       "distribucion_horas": {
         "2026-12-01": 4,
         "2026-12-02": 4
@@ -733,7 +737,7 @@
         "E-16",
         "E-17"
       ],
-      "cierre": "Demostración completa con datos sintéticos, copia de evidencias y release etiquetada",
+      "cierre": "Recorrido escrito con evidencia de QA, respaldo sintético restaurado y revisión de entrega etiquetada",
       "pr": null,
       "resultados": [],
       "distribucion_horas": {
