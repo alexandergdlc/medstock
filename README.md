@@ -15,11 +15,11 @@ Corte de auditoría: **15 de noviembre de 2026**. Entrega objetivo: **4 de dicie
 [informe de brechas](docs/auditoria-2026-11-15.md).
 
 
-Análisis ampliado para revisión académica, con Spec Kit configurado. Incluye
-31 documentos numerados de análisis y una guía de interoperabilidad; 69 requisitos
-funcionales, 27 requisitos de calidad, 46 reglas de negocio, 21 casos de uso y
-95 criterios/escenarios de aceptación, complementados por 10 verificaciones AM. La aplicación y las pruebas de carga
-todavía no están implementadas.
+El dossier de análisis conserva los requisitos y criterios de aceptación. La
+aplicación está publicada en ensayo y la regresión candidata tiene evidencia
+de inventario, acceso por sede y CP-01 con 1 VU. El informe vincula los
+resultados con el commit y el ambiente de cada prueba.
+[Informe técnico](docs/entrega/informe-tecnico.md).
 
 La cadena debe admitir nuevas sedes por configuración. Tres clínicas serán los datos
 iniciales de demostración. La entrega verifica una prueba mínima con 1 usuario virtual.
@@ -34,6 +34,9 @@ PostgreSQL reproducible para desarrollo y CI. Consulta la
 
 ## Documentación para comenzar
 
+- [Informe y matriz de evidencias](docs/entrega/informe-tecnico.md).
+- [Manual de operación](docs/entrega/manual-operacion.md).
+- [Manual técnico y de verificación](docs/entrega/manual-tecnico.md).
 - [Comenzar por el análisis](specs/analisis/00-indice-y-estado.md).
 - [Especificación base Spec Kit](specs/001-trazabilidad-inventario/spec.md).
 - [Revisión del análisis](docs/revision-analisis.md).
