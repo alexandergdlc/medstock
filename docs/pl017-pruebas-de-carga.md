@@ -39,14 +39,48 @@ completadas, errores por estado (incluido 429), p95/p99 y el JSON crudo. Los
 checks del smoke verifican el contrato HTTP. Los objetivos p95/p99 de capacidad
 se evalúan con un ensayo autorizado.
 
+## VD-01 y mezcla de operaciones CP-01
+
+En PostgreSQL aislado, crea una base vacía `medstock_vd01`, ejecuta
+`psql -X -d medstock_vd01 -f db/migrate.sql` y luego
+`psql -X -d medstock_vd01 -f db/seeds/vd01.sql`. El generador comprueba 50 sedes,
+5 000 productos, 50 000 lotes y 500 000 movimientos de recepción en una
+transacción. Hay un producto en cuarentena por sede y 49 500 saldos utilizables
+por lote. El historial de la semilla contiene recepciones. Los despachos del
+perfil agregan salidas reales a través de la API.
+
+Aplica los permisos del Worker a la base local y vincula las identidades de QA
+de un proveedor aislado a los trabajadores generados según el procedimiento
+de [acceso por sede](acceso-por-sede.md). La semilla crea 40 pares de
+Solicitante y Farmacia por sede y no genera contraseñas ni tokens.
+Para CP-01, cada elemento del archivo privado de perfiles contiene `sede`,
+`solicitante` y `farmacia`. Los dos últimos campos son tokens de sesiones QA.
+Distribuye los pares entre sedes y conserva un par distinto por VU.
+
+Ejecuta `tests/carga/cp01.k6.js` con `MEDSTOCK_DATASET=VD-01`,
+`MEDSTOCK_IDENTIDADES`, `MEDSTOCK_ORIGEN` local y el escalón elegido.
+El smoke ejecuta una acción de cada tipo. Los escalones reparten cada 100
+acciones de un VU en 80 lecturas paginadas, 10 solicitudes con seguimiento,
+8 confirmaciones y 2 reportes acotados. Una confirmación incluye crear,
+autorizar, proponer y despachar una unidad. Las métricas
+`acciones_cp01` y `duracion_accion_cp01` separan las acciones de los
+requests HTTP. Conserva las métricas crudas por tipo de acción.
+
+Antes y después del bloque agrupa `medstock.movimientos_planeamiento`
+por sede, ubicación, producto, lote y condición. Verifica que el saldo de
+cada grupo coincida con su saldo inicial menos las salidas de las constancias,
+que cada grupo utilizable sea no negativo y que el número de constancias
+coincida con las acciones `confirmacion` completadas. Investiga las acciones
+fallidas antes de repetir el ensayo.
+
 ## Evidencia pendiente
 
 - E-08. Medir renderizado de navegador y demostrar incorporación de una cuarta sede.
-- E-09. Generar VD-01 en una base aislada y medir planes, contención y duración de
+- E-09. Cargar VD-01 en una base aislada y medir planes, contención y duración de
   transacciones de una prueba separada con escrituras. Usar el
   [ensayo PostgreSQL existente](../apps/api/tests/despacho.integration.test.mjs)
   como punto de partida para comprobar saldos, idempotencia y auditoría.
-- E-13. Implementar y medir la mezcla CP-01 con solicitudes, confirmaciones y
+- E-13. Ejecutar y medir la mezcla CP-01 con solicitudes, confirmaciones y
   reportes. Antes y después de las escrituras, conciliar por sede, producto y
   lote. Una prueba de lecturas separadas solo caracteriza esas lecturas.
 - La corrida remota de 2000 VU requiere presupuesto y recursos aprobados.
