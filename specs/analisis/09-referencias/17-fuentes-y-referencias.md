@@ -13,7 +13,7 @@ elaboración propia para MedStock.
 
 | ID | Fuente | Uso limitado en este dossier |
 |---|---|---|
-| FU-001 | Acuerdos de Alexander en esta sesión de trabajo | Título, procesos aceptados, alcance ampliable y objetivo de 2 000 usuarios; no validación clínica externa |
+| FU-001 | Acuerdos del propietario del proyecto | Título, procesos aceptados, alcance ampliable y carga mínima de entrega según CP-01. La meta anterior fue un antecedente de planificación. |
 | FU-002 | Sílabo IS-488 Arquitectura de Software, UNSCH 2026-II, entregado por Alexander | Proyecto incremental, requisitos/drivers, calidad y C4; no contiene rúbrica específica de esta fase |
 | FU-003 | Auna, página oficial de sedes | Existencia de red multisede; no procedimientos internos ni métricas |
 | FU-004 | MINSA/DIGEMID, página RM 554-2022 | Identifica el Manual de Buenas Prácticas de Oficina Farmacéutica; anexo completo no revisado |

@@ -9,7 +9,7 @@ el mismo orden y la columna de puntaje vacía.
 
 El PDF no prescribe marcas, microservicios ni IA/RAG como criterios independientes.
 Esos objetivos conversados deben justificar su utilidad y no reemplazan ninguno de
-los 16 criterios. Tampoco especifica 2000 VU: esa meta procede del acuerdo del proyecto.
+los 16 criterios. El alcance de carga de la entrega figura en RNF-005.
 
 ## Matriz canónica
 
@@ -27,7 +27,7 @@ los 16 criterios. Tampoco especifica 2000 VU: esa meta procede del acuerdo del p
 | EV-10 | Configuración de dominio y/o subdominio DNS y CDN | RNF-010, RNF-019 | Dominio/subdominio de ensayo, DNS, HTTPS y CDN documentados | Registrar resolución y respuesta HTTPS del despliegue real; no basta Hello World | E-10 / K-10 |
 | EV-11 | Implementación Cache | RF-010, RF-015, RF-016; RNF-020 | Política de claves, TTL, invalidación y exclusiones | Mostrar miss/hit y actualización; una mutación nunca decide con saldo cacheado | E-11 / K-11 |
 | EV-12 | CI/CD | RNF-011, RNF-021 | Pipeline de controles, build y despliegue por ambiente | Un fallo bloquea publicación; un cambio válido despliega a ensayo y permite reversión | E-12 / K-12 |
-| EV-13 | Pruebas de Carga k6 | RNF-003, RNF-004, RNF-005, RNF-012 | Script versionado, perfil, resultados crudos y conciliación | Ejecutar escalones hasta 2000 VU si presupuesto lo permite; informar resultados reales | E-13 / K-13 |
+| EV-13 | Pruebas de Carga k6 | RNF-003, RNF-004, RNF-005, RNF-012 | Script versionado, perfil, resultados crudos y conciliación | Ejecutar CP-01 con 1 VU y dos sesiones de QA; informar resultados observados | E-13 / K-13 |
 | EV-14 | Codigo fuente y base de datos en Github | RNF-011, RNF-022 | Código, migraciones, esquema y datos sintéticos reproducibles | Preparar entorno limpio; no publicar secretos ni respaldos con información real | E-14 / K-14 |
 | EV-15 | Informe Final | RNF-011 | Informe con matriz, decisiones, resultados, límites y referencias | Cada afirmación de cumplimiento apunta a evidencia reproducible y commit | E-15 / K-15 |
 | EV-16 | Presentación y dominio del Tema | RNF-011 | Guion, demostración y respuestas sobre decisiones | Defender FEFO, atomicidad, costo, fallos, escalabilidad y límites sin atribuir resultados inexistentes | E-16 / K-16 |

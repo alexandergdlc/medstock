@@ -47,7 +47,7 @@ Esta tabla es su vista legible inicial, generada en el corte; actualizar ambas j
 | PL-014 | 11-26 → 11-27 | Alertas, fechas, reportes y redistribución | 6 | PL-013 | Pendiente |
 | PL-015 | 11-27 → 11-27 | Asistente IA por rol y guías | 4 | PL-014 | Pendiente |
 | PL-016 | 11-28 → 11-28 | QA integral, STAGING, DNS/CDN/caché y promoción | 6 | PL-015 | Pendiente |
-| PL-017 | 11-29 → 11-29 | k6 y escalabilidad por capas | 6 | PL-016 | Pendiente |
+| PL-017 | 11-29 → 11-29 | k6 con carga mínima por capas | 6 | PL-016 | Alcance de entrega actualizado |
 | PL-018 | 11-30 → 11-30 | Correcciones y regresión de versión candidata | 6 | PL-017 | Pendiente |
 | PL-019 | 12-01 → 12-02 | Informe, manuales, despliegue y evidencias finales | 8 | PL-018 | Pendiente |
 | PL-020 | 12-03 → 12-03 | Ensayo, respaldo y congelamiento | 4 | PL-019 | Pendiente |
@@ -77,9 +77,9 @@ los consume, reprogramar y avisar, no aumentar disponibilidad ficticiamente.
 
 Un defecto de stock, autorización o pérdida de datos bloquea release. Una meta de
 rendimiento incumplida se informa con resultados y limitaciones, no se renombra como
-aprobada. Bajar 2000 a 1500 VU requiere aceptación docente; prueba local no sustituye
-remota. No se activa pago ni carga remota sin presupuesto aprobado; esa autorización
-no está presente en esta actualización.
+aprobada. Para la entrega se ejecuta CP-01 con 1 VU y se conserva el resultado
+histórico de 100 VU como diagnóstico. La verificación local y el smoke remoto
+tienen alcances distintos. Toda ampliación de carga o presupuesto requiere aprobación.
 
 ## Trabajo diario y Kanban
 

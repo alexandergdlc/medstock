@@ -14,7 +14,7 @@ Las prioridades de esta versión son propuestas por riesgo para revisión de Ale
 | ID | Driver | Prioridad / impacto | Origen | Implicación para el diseño posterior |
 | --- | --- | --- | --- | --- |
 | DRV-001 | Integridad de stock y operación indivisible | P1 / crítico | RF-009, RF-016, RF-018, RF-021, RF-027; RNF-001 | Elegir límites de transacción y fuente de verdad; evitar escritura doble sin recuperación. |
-| DRV-002 | 2 000 usuarios activos y respuesta rápida | P1 / alto | RNF-003, RNF-004, RNF-005 | Distinguir lectura/escritura, distribución y puntos calientes; medir antes de prometer. |
+| DRV-002 | Ensayo mínimo con latencias observables | P1 / alto | RNF-003, RNF-004, RNF-005 | Medir consulta y escritura por separado y conciliar los movimientos. |
 | DRV-003 | Permisos por sede | P1 / crítico | RF-001, RF-002; RNF-002 | Identidad y autorización coherentes en todo acceso y exportación. |
 | DRV-004 | Crecimiento de la cadena | P1 / alto | RF-003, RF-004, RF-034; RNF-006 | Sedes configurables y visibilidad agregada sin constantes por clínica. |
 | DRV-005 | Auditoría verificable | P1 / alto | RF-032, RF-033, RF-039; RNF-007 | Definir orden, alcance de cadena, referencias independientes y acceso privilegiado. |
@@ -42,12 +42,12 @@ Las prioridades de esta versión son propuestas por riesgo para revisión de Ale
 | Campo | Definición |
 | --- | --- |
 | Requisitos | RNF-003, RNF-004, RNF-005 |
-| Fuente del estímulo | 2 000 usuarios de ensayo |
+| Fuente del estímulo | 1 VU con dos sesiones sintéticas de QA |
 | Estímulo | Recorren consultas, solicitudes, despachos y reportes |
 | Entorno | Perfil CP-01, dataset VD-01 y entorno declarado |
 | Elemento afectado | Servicio MedStock completo de ensayo |
 | Respuesta | Respuestas clasificadas y movimientos íntegros |
-| Medida | Candidatos: p95 consulta <=500 ms; movimiento <=1 s; error técnico <1 %; cero violaciones. |
+| Medida | Cuatro acciones completas, cero errores técnicos y cero divergencias por lote. Registrar p95/p99 observados. |
 
 ### ESC-003
 
@@ -209,8 +209,15 @@ Las prioridades de esta versión son propuestas por riesgo para revisión de Ale
 
 ## CP-01 — Perfil candidato de carga
 
-**Estado:** propuesta PN-005, no aprobado ni ejecutado. Es carga de aplicación,
-no la afirmación de que una cadena particular tenga esa demanda medida.
+**Alcance vigente de entrega (12 de diciembre de 2026).** Un VU local con dos
+sesiones sintéticas, una de Solicitante y otra de Farmacia. En una corrida se
+ejecutan una consulta paginada, una solicitud con seguimiento, un despacho
+FEFO y un reporte. Se registran p95/p99, errores y conciliación por lote.
+La capacidad máxima sigue pendiente de una validación posterior.
+
+### Perfil histórico de escalabilidad
+
+Estas cifras documentan el perfil candidato previo y los escalones de diagnóstico.
 
 - 2 000 usuarios virtuales con identidades y permisos diferenciados.
 - Rampa de cinco minutos hasta el pico; diez minutos en pico; dos de descenso.

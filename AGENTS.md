@@ -15,8 +15,8 @@ la implementación o el despliegue según el alcance autorizado de cada tarea.
 - Diferenciar hecho documentado, decisión aceptada, propuesta y pendiente.
 - Usar IDs estables para requisitos, reglas, casos de uso y criterios de aceptación.
 - Mantener una fuente normativa por regla y enlazarla desde otros documentos.
-- Los 2 000 usuarios concurrentes son una meta, no una medición. El perfil de carga
-  y los tiempos p95 todavía requieren validación.
+- La entrega exige la prueba mínima definida en CP-01. La capacidad máxima
+  queda sin certificar. Los resultados de escalones previos son evidencia histórica.
 - La base tecnológica es propuesta. No asumir transacciones distribuidas entre D1
   y Durable Objects ni usar KV para confirmar inventario.
 

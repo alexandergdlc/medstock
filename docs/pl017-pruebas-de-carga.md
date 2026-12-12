@@ -1,8 +1,9 @@
 # PL-017 · Preparación de pruebas de carga
 
-El perfil candidato [CP-01 y VD-01](../specs/analisis/06-calidad-y-validacion/16-drivers-y-escenarios-de-calidad.md#cp-01--perfil-candidato-de-carga)
-define la mezcla de operaciones y el volumen sintético. Esta primera prueba
-mide lecturas por capa para E-08 y prepara la instrumentación para E-13.
+La entrega usa el [perfil mínimo CP-01](../specs/analisis/06-calidad-y-validacion/16-drivers-y-escenarios-de-calidad.md#cp-01--perfil-candidato-de-carga)
+con 1 VU y dos sesiones QA. VD-01 puede conservarse como volumen de datos
+sintéticos para repetir la prueba. El alcance cubre verificación funcional y
+registro de latencias. La capacidad máxima sigue sin determinarse.
 
 | Capa | Operación | Medición |
 |---|---|---|
@@ -13,7 +14,8 @@ mide lecturas por capa para E-08 y prepara la instrumentación para E-13.
 ## Ejecución preparada
 
 El [script k6](../tests/carga/medstock.k6.js) usa tres iteraciones en el smoke.
-Los escalones locales de 100, 500, 1500 y 2000 VU usan cinco minutos de rampa,
+Para reproducir diagnósticos previos, el script conserva los escalones locales
+de 100, 500, 1500 y 2000 VU con cinco minutos de rampa,
 diez en el pico y dos de descenso. Hay una espera ajustada para iniciar
 aproximadamente una acción cada diez segundos por VU cuando la latencia lo
 permite. Cada escalón se ejecuta por separado. [Ejecutor ramping-vus](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/ramping-vus/).
@@ -88,7 +90,6 @@ directorio de pruebas privado y publica solo resultados agregados.
   transacciones de una prueba separada con escrituras. Usar el
   [ensayo PostgreSQL existente](../apps/api/tests/despacho.integration.test.mjs)
   como punto de partida para comprobar saldos, idempotencia y auditoría.
-- E-13. Ejecutar y medir la mezcla CP-01 con solicitudes, confirmaciones y
-  reportes. Antes y después de las escrituras, conciliar por sede, producto y
-  lote. Una prueba de lecturas separadas solo caracteriza esas lecturas.
-- La corrida remota de 2000 VU requiere presupuesto y recursos aprobados.
+- E-13. La [prueba mínima integrada](https://github.com/alexandergdlc/medstock/pull/48#issuecomment-7645096701)
+  acredita el recorrido con conciliación por lote. Los [fallos a 100 VU](https://github.com/alexandergdlc/medstock/pull/48#issuecomment-7645836219)
+  se conservan como diagnóstico. 50 VU y la capacidad máxima siguen sin comprobarse.

@@ -43,7 +43,7 @@ mantienen los validadores de PP y PN.
 | PN-002 | Parámetros de ensayo definidos por DP-03/04/05/09 | Aceptación operativa externa y ajuste con datos reales |
 | PN-003 | Circuito del prototipo definido por DP-06/07 | Validación de autoridades de una organización real |
 | PN-004 | Alcance DN-01/04 y matriz de ensayo definida | Identidades y asignaciones reales; proveedor de identidad en ADR |
-| PN-005 | CP-01/VD-01 retenidos como plan candidato | Presupuesto, entorno y aprobación de prueba remota; 1500 VU no sustituye meta 2000 sin docente |
+| PN-005 | Alcance mínimo de entrega acordado el 12 de diciembre de 2026 | CP-01 con 1 VU y dos sesiones QA. La capacidad máxima queda pendiente y cualquier ampliación requiere autorización. |
 | PN-006 | Restauración coherente y referencia independiente obligatorias | Retención, RPO/RTO de producción y ubicación confiable; spike de restauración antes de operar |
 | PN-007 | Sin cierre externo | No hay profesional/organización validados; impide alegar aptitud sanitaria real |
 | PN-008 | Rúbrica incorporada en 24; actualización del 15 nov confirma entrega 4 dic | Hora límite y detalle docente de diagramas/puntajes no proporcionados |

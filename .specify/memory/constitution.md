@@ -35,13 +35,11 @@ La verificación humana NO sustituye autenticación ni autorización.
 
 Tres clínicas son los datos iniciales de demostración, NO un límite funcional.
 Agregar sedes y ubicaciones DEBE ser posible mediante datos y configuración, sin
-editar código por cada incorporación. El objetivo de carga es 2 000 usuarios activos
-simultáneos. Su evaluación DEBE definir mezcla de operaciones, ritmo, duración,
-volumen de datos, distribución por sede y contención sobre lotes. Se DEBEN registrar
-percentiles de latencia, errores e invariantes del inventario. Los tiempos p95 de
-500 ms para consultas y 1 s para movimientos son candidatos por validar, NO resultados
-obtenidos ni compromisos ya aprobados. Las pruebas locales NO demuestran por sí solas
-la capacidad del despliegue remoto.
+editar código por cada incorporación. La entrega académica DEBE incluir una
+prueba mínima reproducible con 1 usuario virtual y dos sesiones de QA para
+consulta, solicitud, despacho y reporte. Se DEBEN registrar percentiles de
+latencia, errores y conciliación por lote. La capacidad máxima queda sin
+determinar y cualquier escalón posterior requiere un entorno y alcance aprobados.
 
 ### V. Simplicidad, compatibilidad y costo verificable
 
@@ -89,4 +87,4 @@ nuevas obligaciones compatibles y PATCH para aclaraciones. Las revisiones DEBEN
 comprobar integridad, permisos, trazabilidad, rendimiento y costo. Los pendientes
 se registran explícitamente; no se completan con hechos inventados.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-15 | **Last Amended**: 2026-10-15
+**Version**: 2.0.0 | **Ratified**: 2026-10-15 | **Last Amended**: 2026-12-12

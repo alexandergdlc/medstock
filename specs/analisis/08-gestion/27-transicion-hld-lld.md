@@ -94,4 +94,4 @@ rol en cada petición; no confiar en permisos del historial. Renderizar texto/en
 con destinos permitidos, sin ejecutar HTML del modelo. No tools de escritura ni SQL.
 El diseño debe impedir acceder directamente al proveedor con credenciales del navegador.
 Medir calidad en español, costo y latencia antes de cerrar el modelo. La carga del
-asistente se ensaya aparte de CP-01: 2000 VU de inventario no implica 2000 generaciones.
+asistente se ensaya aparte de CP-01 y conserva su propio presupuesto de inferencia.
