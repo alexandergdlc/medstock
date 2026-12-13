@@ -16,5 +16,9 @@
     "build:ensayo": "node scripts/preparar-ensayo.mjs && npm run build -w @medstock/web",
     "build:produccion": "node scripts/preparar-ensayo.mjs --produccion && npm run build -w @medstock/web",
     "check": "npm run check --workspaces"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "miniflare": "5.20261127.1-beta"
   }
 }

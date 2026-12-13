@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient, type Session } from "@supabase/supabase-js";
-import { SesionActiva } from "./sesion";
 import { almacenamientoOAuth, claveAlmacenamiento, completarOAuth, rutaOAuth } from "./oauth";
 import "./estilos.css";
+
+const SesionActiva = lazy(async () => ({ default: (await import("./sesion")).SesionActiva }));
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const clave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -135,7 +136,9 @@ function Aplicacion() {
         </button>}
       </header>
       {sesion
-        ? <SesionActiva key={sesion.user.id} sesion={sesion} cerrando={cerrando} />
+        ? <Suspense fallback={<p className="panel" role="status">Cargando Mi acceso…</p>}>
+            <SesionActiva key={sesion.user.id} sesion={sesion} cerrando={cerrando} />
+          </Suspense>
         : <div className="entrada">
             <section className="presentacion" aria-labelledby="titulo">
               <h1 id="titulo">Inventario<br />por sede</h1>
