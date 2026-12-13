@@ -195,6 +195,14 @@ jobs:
           npm run build:ensayo
           npm exec -w @medstock/api -- wrangler deploy --config .wrangler/ensayo.json --dry-run --outdir dist/ensayo
           node --test apps/web/tests/*.test.mjs
+      - name: Empaquetar la configuración de producción sin publicar
+        env:
+          VITE_SUPABASE_URL: https://auth-produccion.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          MEDSTOCK_APP_HYPERDRIVE_ID: '11111111111111111111111111111111'
+        run: |
+          npm run build:produccion
+          npm exec -w @medstock/api -- wrangler deploy --config .wrangler/produccion.json --dry-run --outdir dist/produccion
       - name: Comprobar el Worker y el proxy web locales
         run: |
           npm run dev:api > "$RUNNER_TEMP/medstock-api.log" 2>&1 &
