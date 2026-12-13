@@ -1,0 +1,69 @@
+name: Publicar MedStock en producción
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: medstock-produccion
+  cancel-in-progress: false
+
+jobs:
+  verificar-ci:
+    name: Comprobar CI del commit de main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Exigir CI exitosa en main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Selecciona la rama main."
+            exit 1
+          fi
+          resultado=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -f per_page=1 \
+            --jq '.workflow_runs[0].conclusion // "pendiente"')
+          if [[ "$resultado" != success ]]; then
+            echo "::error::La revisión requiere una ejecución exitosa de CI MedStock."
+            exit 1
+          fi
+
+  publicar:
+    name: Publicar la revisión verificada
+    needs: verificar-ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: medstock-produccion
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      VITE_SUPABASE_URL: ${{ vars.MEDSTOCK_PROD_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MEDSTOCK_PROD_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_MEDSTOCK_GOOGLE: 'false'
+      MEDSTOCK_APP_HYPERDRIVE_ID: ${{ vars.MEDSTOCK_PROD_HYPERDRIVE_ID }}
+    steps:
+      - name: Descargar el commit verificado
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Instalar y compilar
+        run: |
+          npm ci --no-audit
+          npm run build:produccion
+      - name: Publicar en Cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.MEDSTOCK_PROD_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MEDSTOCK_PROD_CLOUDFLARE_API_TOKEN }}
+        run: |
+          npm exec -w @medstock/api -- wrangler deploy --config .wrangler/produccion.json
+      - name: Verificar HTTPS, salud, caché y acceso sin sesión
+        run: node scripts/verificar-ensayo.mjs https://app.medstock.trade
