@@ -125,6 +125,22 @@ test("dos roles completan recepción, solicitud, autorización, despacho parcial
     const inventario = farmacia.getByRole("region", { name: /Inventario/ });
     const solicitudes = pagina => pagina.getByRole("region", { name: "Solicitudes de " + sede });
 
+    await test.step("Navegación de módulos por rol, con teclado y en móvil", async () => {
+      const menuFarmacia = farmacia.getByRole("navigation", { name: "Módulos de la sede" });
+      await expect(menuFarmacia.getByRole("link", { name: "Controles de lotes" })).toBeVisible();
+      const accesoFarmacia = farmacia.getByRole("region", { name: "Mi acceso" });
+      await expect(accesoFarmacia.getByText("Farmacia principal", { exact: true })).toBeVisible();
+      await menuFarmacia.getByRole("link", { name: "Inventario" }).press("Enter");
+      await expect(farmacia.locator("#modulo-inventario")).toBeFocused();
+      const menuSolicitante = servicioPagina.getByRole("navigation", { name: "Módulos de la sede" });
+      await expect(menuSolicitante.getByRole("link", { name: "Controles de lotes" })).toHaveCount(0);
+      const accesoSolicitante = servicioPagina.getByRole("region", { name: "Mi acceso" });
+      await expect(accesoSolicitante.getByText("Consultando ubicaciones…")).toHaveCount(0);
+      await menuSolicitante.getByRole("link", { name: "Solicitudes" }).click();
+      await expect(servicioPagina.locator("#modulo-solicitudes")).toBeFocused();
+      await expect(solicitudes(servicioPagina)).toBeVisible();
+    });
+
     await test.step("Recepción de 5 unidades y consulta del lote", async () => {
       await inventario.getByRole("button", { name: "Recepción", exact: true }).click();
       await inventario.getByLabel("Ubicación", { exact: true }).selectOption(ubicacion);

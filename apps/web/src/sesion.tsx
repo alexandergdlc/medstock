@@ -51,10 +51,20 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
   }, [token, cerrando, revision]);
 
   const sedeActiva = acceso?.asignaciones.some((a) => a.sedeId === sede) ? sede : "";
+  const rolesSede = acceso?.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol) ?? [];
+  const tieneRol = (rol: string) => rolesSede.includes(rol);
+  const farmacia = tieneRol("farmacia");
+  const responsableSede = tieneRol("responsable_sede");
+  const farmaceutico = tieneRol("responsable_farmaceutico");
+  const auditor = tieneRol("auditor");
+  const responsable = responsableSede || farmaceutico;
+  const operaInventario = farmacia || tieneRol("almacenero");
+  const operador = responsable || operaInventario;
+  const muestraUbicaciones = operador || auditor || tieneRol("administrador");
   useEffect(() => {
     setUbicaciones(null);
     setErrorUbicaciones("");
-    if (!sedeActiva || cerrando) return;
+    if (!sedeActiva || cerrando || !muestraUbicaciones) return;
     const control = new AbortController();
     consultar<{ ubicaciones: Ubicacion[] }>(
       "/api/sedes/" + encodeURIComponent(sedeActiva) + "/ubicaciones", token, control.signal,
@@ -63,75 +73,108 @@ export function SesionActiva({ sesion, cerrando }: { sesion: Session; cerrando: 
       (fallo: Error) => { if (!control.signal.aborted) setErrorUbicaciones(fallo.message); },
     );
     return () => control.abort();
-  }, [sedeActiva, token, cerrando]);
+  }, [sedeActiva, token, cerrando, muestraUbicaciones]);
 
   const ubicaciones = consultaUbicaciones?.sede === sedeActiva ? consultaUbicaciones.items : null;
-  const rolesSede = acceso?.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol) ?? [];
-  const responsable = rolesSede.includes("responsable_sede") || rolesSede.includes("responsable_farmaceutico");
-  const operador = responsable || rolesSede.includes("almacenero") || rolesSede.includes("farmacia");
+  const actualizaStock = () => setStockRevision(n => n + 1);
   if (cerrando) return <p className="panel" role="status">Cerrando el acceso…</p>;
 
+  const sedes = [...new Set(acceso?.asignaciones.map(a => a.sedeId))];
+  const modulos = sedeActiva && acceso ? [
+    {
+      id: "inventario", nombre: "Inventario", visible: operador || auditor || tieneRol("solicitante") || tieneRol("gestor_catalogo"),
+      contenido: <Inventario key={sedeActiva + "/" + stockRevision} sede={sedeActiva} token={token}
+        roles={rolesSede} ubicaciones={ubicaciones ?? []} />,
+    },
+    {
+      id: "solicitudes", nombre: "Solicitudes", visible: tieneRol("solicitante") || farmacia || farmaceutico,
+      contenido: <Solicitudes key={sedeActiva} sede={sedeActiva} token={token}
+        actor={acceso.actorId} actualizarStock={actualizaStock} roles={rolesSede} ubicaciones={ubicaciones ?? []} />,
+    },
+    {
+      id: "traslados", nombre: "Traslados", visible: operador || auditor,
+      contenido: <Traslados key={sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+        operador={operaInventario} aprobador={responsable} actualizarStock={actualizaStock} />,
+    },
+    {
+      id: "devoluciones", nombre: "Devoluciones", visible: farmacia || farmaceutico || auditor,
+      contenido: <Devoluciones key={sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+        farmacia={farmacia} responsable={farmaceutico} actualizarStock={actualizaStock} />,
+    },
+    {
+      id: "planeamiento", nombre: "Planeamiento", visible: operador || auditor,
+      contenido: <Planeamiento key={sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+        sedes={[...new Set(acceso.asignaciones.filter(a =>
+          ["farmacia", "almacenero", "responsable_sede", "responsable_farmaceutico", "auditor"].includes(a.rol),
+        ).map(a => a.sedeId))]}
+        politica={farmaceutico} redistribuir={responsableSede} exportar={responsable || auditor} />,
+    },
+    {
+      id: "controles", nombre: "Controles de lotes", visible: operador || auditor,
+      contenido: <Controles key={sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
+        operador={operador} responsable={responsable} farmaceutico={farmaceutico} auditor={auditor}
+        ubicaciones={ubicaciones ?? []} actualizarStock={actualizaStock} />,
+    },
+    {
+      id: "auditoria", nombre: "Auditoría de despachos", visible: farmacia || auditor,
+      contenido: <AuditoriaDespachos key={sedeActiva} sede={sedeActiva} token={token} ubicaciones={ubicaciones ?? []} />,
+    },
+    {
+      id: "ayuda", nombre: "Ayuda", visible: true,
+      contenido: <Ayuda key={JSON.stringify([sedeActiva, token])} sede={sedeActiva} token={token}
+        roles={[...new Set(rolesSede)].map(id => ({ id, nombre: roles[id] ?? id }))} />,
+    },
+  ].filter(modulo => modulo.visible) : [];
+
   return (
-    <section className="panel panel-operativo" aria-labelledby="mi-acceso">
-      <h1 id="mi-acceso">Mi acceso</h1>
-      {error
-        ? <><p role="alert">{error}</p><button type="button" onClick={() => setRevision(revision + 1)}>Reintentar</button></>
-        : !acceso
-          ? <p role="status">Verificando permisos…</p>
-          : <>
-              <p>Trabajador <strong>{acceso.actorId}</strong></p>
-              <h2>Sedes y roles</h2>
-              {acceso.asignaciones.length === 0
-                ? <p>Tu cuenta aún no tiene una sede asignada.</p>
-                : <>
-                    <ul className="asignaciones">{acceso.asignaciones.map(({ sedeId, rol }) =>
-                      <li key={sedeId + "/" + rol}><strong>{sedeId}</strong><span>{roles[rol] ?? rol}</span></li>)}</ul>
-                    <label htmlFor="sede">Sede de trabajo</label>
-                    <select id="sede" value={sedeActiva} onChange={(evento) => setSede(evento.target.value)}>
-                      <option value="">Selecciona una sede</option>
-                      {[...new Set(acceso.asignaciones.map((a) => a.sedeId))].map((id) =>
-                        <option key={id} value={id}>{id}</option>)}
-                    </select>
-                  </>}
-              {sedeActiva && (errorUbicaciones
-                ? <p role="alert">{errorUbicaciones}</p>
-                : !ubicaciones ? <p role="status">Consultando ubicaciones…</p>
-                  : ubicaciones.length ? <ul>{ubicaciones.map((u) => <li key={u.id}>{u.nombre}</li>)}</ul>
-                    : <p>Esta sede no tiene ubicaciones activas.</p>)}
-              {sedeActiva && <Ayuda key={JSON.stringify([sedeActiva, token])} sede={sedeActiva} token={token}
-                roles={[...new Set(rolesSede)].map(id => ({ id, nombre: roles[id] ?? id }))} />}
-              {sedeActiva && <Inventario key={sedeActiva + "/" + stockRevision} sede={sedeActiva} token={token}
-                roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
-                ubicaciones={ubicaciones ?? []} />}
-              {sedeActiva && <Solicitudes key={"solicitudes-" + sedeActiva} sede={sedeActiva} token={token}
-                actor={acceso.actorId} actualizarStock={() => setStockRevision(n => n + 1)}
-                roles={acceso.asignaciones.filter(a => a.sedeId === sedeActiva).map(a => a.rol)}
-                ubicaciones={ubicaciones ?? []} />}
-              {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva &&
-                ["responsable_sede", "responsable_farmaceutico", "auditor", "farmacia", "almacenero"].includes(a.rol)) &&
-                <Traslados key={"traslados-" + sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
-                  operador={acceso.asignaciones.some(a => a.sedeId === sedeActiva && ["farmacia", "almacenero"].includes(a.rol))}
-                  aprobador={acceso.asignaciones.some(a => a.sedeId === sedeActiva && ["responsable_sede", "responsable_farmaceutico"].includes(a.rol))}
-                  actualizarStock={() => setStockRevision(n => n + 1)} />}
-              {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva &&
-                ["farmacia", "responsable_farmaceutico", "auditor"].includes(a.rol)) &&
-                <Devoluciones key={"devoluciones-" + sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
-                  farmacia={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "farmacia")}
-                  responsable={acceso.asignaciones.some(a => a.sedeId === sedeActiva && a.rol === "responsable_farmaceutico")}
-                  actualizarStock={() => setStockRevision(n => n + 1)} />}
-              {sedeActiva && (operador || rolesSede.includes("auditor")) &&
-                <Planeamiento key={"planeamiento-"+sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
-                  sedes={[...new Set(acceso.asignaciones.filter(a=>["farmacia","almacenero","responsable_sede","responsable_farmaceutico","auditor"].includes(a.rol)).map(a=>a.sedeId))]}
-                  politica={rolesSede.includes("responsable_farmaceutico")} redistribuir={rolesSede.includes("responsable_sede")}
-                  exportar={responsable || rolesSede.includes("auditor")} />}
-              {sedeActiva && (operador || rolesSede.includes("auditor")) &&
-                <Controles key={"controles-"+sedeActiva} sede={sedeActiva} token={token} actor={acceso.actorId}
-                  operador={operador} responsable={responsable} farmaceutico={rolesSede.includes("responsable_farmaceutico")}
-                  auditor={rolesSede.includes("auditor")} ubicaciones={ubicaciones ?? []}
-                  actualizarStock={() => setStockRevision(n => n + 1)} />}
-              {sedeActiva && acceso.asignaciones.some(a => a.sedeId === sedeActiva && (a.rol === "auditor" || a.rol === "farmacia"))
-                && <AuditoriaDespachos key={"auditoria-" + sedeActiva} sede={sedeActiva} token={token} ubicaciones={ubicaciones ?? []} />}
-            </>}
-    </section>
+    <div className="espacio-trabajo">
+      <section className="contexto-sede" aria-labelledby="mi-acceso">
+        <div>
+          <h1 id="mi-acceso">Mi acceso</h1>
+          {acceso && !error && <p>Trabajador <strong>{acceso.actorId}</strong></p>}
+        </div>
+        {error
+          ? <div><p role="alert">{error}</p><button type="button" onClick={() => setRevision(revision + 1)}>Reintentar</button></div>
+          : !acceso
+            ? <p role="status">Verificando permisos…</p>
+            : sedes.length === 0
+              ? <p>Tu cuenta aún no tiene una sede asignada.</p>
+              : <div className="selector-sede">
+                  <label htmlFor="sede">Sede de trabajo</label>
+                  <select id="sede" value={sedeActiva} onChange={evento => setSede(evento.target.value)}>
+                    <option value="">Selecciona una sede</option>
+                    {sedes.map(id => <option key={id} value={id}>{id}</option>)}
+                  </select>
+                </div>}
+        {!error && acceso && sedes.length > 0 && <details className="detalle-acceso">
+          <summary>Sedes y roles</summary>
+          <dl className="asignaciones">{sedes.map(id => <div key={id}>
+            <dt>{id}</dt><dd>{acceso.asignaciones.filter(a => a.sedeId === id)
+              .map(a => roles[a.rol] ?? a.rol).join(", ")}</dd>
+          </div>)}</dl>
+        </details>}
+        {!error && sedeActiva && <div className="resumen-sede">
+          <ul className="roles-activos" aria-label="Roles en esta sede">
+            {[...new Set(rolesSede)].map(rol => <li key={rol}>{roles[rol] ?? rol}</li>)}
+          </ul>
+          {muestraUbicaciones && (errorUbicaciones
+            ? <p role="alert">{errorUbicaciones}</p>
+            : !ubicaciones ? <p role="status">Consultando ubicaciones…</p>
+              : <p>{ubicaciones.length ? ubicaciones.map(u => u.nombre).join(", ")
+                : "Esta sede no tiene ubicaciones activas."}</p>)}
+        </div>}
+      </section>
+      {!error && modulos.length > 0 && <div className="distribucion-modulos">
+        <nav className="indice-modulos" aria-label="Módulos de la sede">
+          <h2>Módulos</h2>
+          <ul>{modulos.map(({ id, nombre }) => <li key={id}><a href={"#modulo-" + id}>{nombre}</a></li>)}</ul>
+        </nav>
+        <div className="modulos">
+          {modulos.map(({ id, contenido }) => <div className="modulo" id={"modulo-" + id} key={id} tabIndex={-1}>
+            {contenido}
+          </div>)}
+        </div>
+      </div>}
+    </div>
   );
 }

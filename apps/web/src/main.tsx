@@ -129,43 +129,45 @@ function Aplicacion() {
       <header className="barra">
         <a className="marca" href="/" aria-label="Inicio de MedStock">
           <span className="marca-icono" aria-hidden="true">+</span>
-          MedStock
+          <span>MedStock</span>
         </a>
         {sesion && <button className="salir" type="button" disabled={cerrando} onClick={() => void cerrar()}>
           {cerrando ? "Cerrando sesión…" : "Cerrar sesión"}
         </button>}
       </header>
-      {sesion
-        ? <Suspense fallback={<p className="panel" role="status">Cargando Mi acceso…</p>}>
-            <SesionActiva key={sesion.user.id} sesion={sesion} cerrando={cerrando} />
-          </Suspense>
-        : <div className="entrada">
-            <section className="presentacion" aria-labelledby="titulo">
-              <h1 id="titulo">Inventario<br />por sede</h1>
-              <p>Consulta las ubicaciones habilitadas para tu cuenta de trabajo.</p>
-            </section>
-            <section className="acceso" aria-labelledby="acceso">
-              <h2 id="acceso">Iniciar sesión</h2>
-              {aviso && <p role="status">{aviso}</p>}
-              {error && <p role="alert">{error}</p>}
-              {supabase
-                ? <>
-                    <form onSubmit={(evento) => void abrirContrasena(evento)} aria-busy={abriendo}>
-                      <label htmlFor="correo">Correo de trabajo</label>
-                      <input id="correo" name="correo" type="email" autoComplete="username" required />
-                      <label htmlFor="contrasena">Contraseña</label>
-                      <input id="contrasena" name="contrasena" type="password" autoComplete="current-password" required />
-                      <button className="principal" type="submit" disabled={abriendo}>
-                        {abriendo ? "Iniciando sesión…" : "Iniciar sesión"}
-                      </button>
-                    </form>
-                    {googleHabilitado && <button className="alternativo" type="button" disabled={abriendo} onClick={() => void abrirGoogle()}>
-                      Continuar con Google
-                    </button>}
-                  </>
-                : <><p>El acceso requiere configurar Supabase en este entorno.</p><p role="status">{estadoApi}</p></>}
-            </section>
-          </div>}
+      <main>
+        {sesion
+          ? <Suspense fallback={<p className="panel" role="status">Cargando Mi acceso…</p>}>
+              <SesionActiva key={sesion.user.id} sesion={sesion} cerrando={cerrando} />
+            </Suspense>
+          : <div className="entrada">
+              <section className="presentacion" aria-labelledby="titulo">
+                <h1 id="titulo">Inventario clínico por sede</h1>
+                <p>Consulta existencias, registra movimientos y sigue cada lote desde la recepción hasta el despacho.</p>
+              </section>
+              <section className="acceso" aria-labelledby="acceso">
+                <h2 id="acceso">Iniciar sesión</h2>
+                {aviso && <p role="status">{aviso}</p>}
+                {error && <p role="alert">{error}</p>}
+                {supabase
+                  ? <>
+                      <form onSubmit={(evento) => void abrirContrasena(evento)} aria-busy={abriendo}>
+                        <label htmlFor="correo">Correo de trabajo</label>
+                        <input id="correo" name="correo" type="email" autoComplete="username" required />
+                        <label htmlFor="contrasena">Contraseña</label>
+                        <input id="contrasena" name="contrasena" type="password" autoComplete="current-password" required />
+                        <button className="principal" type="submit" disabled={abriendo}>
+                          {abriendo ? "Iniciando sesión…" : "Iniciar sesión"}
+                        </button>
+                      </form>
+                      {googleHabilitado && <button className="alternativo" type="button" disabled={abriendo} onClick={() => void abrirGoogle()}>
+                        Continuar con Google
+                      </button>}
+                    </>
+                  : <><p>El acceso requiere configurar Supabase en este entorno.</p><p role="status">{estadoApi}</p></>}
+              </section>
+            </div>}
+      </main>
     </>
   );
 }
