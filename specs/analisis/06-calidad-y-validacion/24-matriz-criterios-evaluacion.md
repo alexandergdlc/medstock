@@ -1,6 +1,7 @@
 # Trazabilidad de los 16 criterios de evaluación
 
-Fecha: 2026-11-05. Estado: incorporación documental; no certifica implementación.
+Fecha de incorporación: 2026-11-05. Consultar el estado comprobado en
+la [matriz de la entrega](../../../docs/entrega/matriz-verificacion.md).
 Fuente primaria: «Criterios del Trabajo Final.pdf», página 1, archivo proporcionado
 por Alexander. Se conservan el orden y los nombres del PDF. La columna Puntaje
 está vacía: no se asignan pesos ni se calcula una nota estimada.
@@ -16,9 +17,9 @@ los 16 criterios. El alcance de carga de la entrega figura en RNF-005.
 | ID | Criterio literal | Requisitos relacionados | Entregable requerido | Criterio de cierre verificable | Evidencia / tarea |
 |---|---|---|---|---|---|
 | EV-01 | Identificación del problema y requerimientos | RF-001 a RF-068; RNF-001 a RNF-018 | Problema, alcance y catálogo con fuentes, IDs y aceptación | Revisar una necesidad hasta su caso y evidencia; distinguir fuente documental de entrevista | E-01 / K-01 |
-| EV-02 | Análisis y diseño del sistema | RF-009, RF-016, RF-022, RF-025; RNF-001 | Procesos, casos, dominio y estados; diseño de los recorridos críticos | Mostrar coherencia entre actividad, estado, dato y prueba; diseño detallado pendiente | E-02 / K-02 |
+| EV-02 | Análisis y diseño del sistema | RF-009, RF-016, RF-022, RF-025; RNF-001 | Procesos, casos, dominio y estados; diseño de los recorridos críticos | Mostrar coherencia entre actividad, estado, dato y prueba | E-02 / K-02 |
 | EV-03 | Arquitectura de Bajo y alto nivel | RNF-001, RNF-006, RNF-008, RNF-011 | HLD, LLD y decisiones de arquitectura | Defender fronteras, transacciones, fallos y alternativas con los entregables de 27 | E-03 / K-03 |
-| EV-04 | Desarrollo basado en SDD | RNF-011, RNF-018 | Especificación, plan, tareas, PR y prueba vinculados | Elegir un cambio y reconstruir su trazabilidad; plan/tasks todavía por producir | E-04 / K-04 |
+| EV-04 | Desarrollo basado en SDD | RNF-011, RNF-018 | Especificación, plan, tareas, PR y prueba vinculados | Elegir un cambio y reconstruir su trazabilidad | E-04 / K-04 |
 | EV-05 | Pruebas unitarias e integracion | RF-015, RF-016, RF-048, RF-060; RNF-001, RNF-013 | Suite de reglas y suite contra persistencia real de ensayo | Inyectar fallos y carreras; demostrar cero dobles efectos y cero saldos negativos | E-05 / K-05 |
 | EV-06 | Pruebas End to End | RF-001, RF-009, RF-013, RF-016, RF-022; RNF-002 | Suite navegador con roles y sedes diferentes | Recepción → solicitud → autorización → despacho parcial → saldo; incluir acceso denegado | E-06 / K-06 |
 | EV-07 | Interfaz y experiencia de usuario | RF-040, RF-043, RF-045; RNF-009, RNF-010 | Prototipos por rol y evaluación de recorridos | Probar teclado, 360/1366 px, carga/vacío/error/éxito y errores asociados a campos | E-07 / K-07 |
@@ -34,18 +35,9 @@ los 16 criterios. El alcance de carga de la entrega figura en RNF-005.
 
 ## Lectura de estados
 
-Los 16 criterios tienen trazabilidad documental. EV-01, EV-02 y EV-04 tienen
-base documental existente. EV-03 cuenta con la transición a diseño. Para EV-05
-hay evidencia parcial del [ensayo de integración HTTP del despacho](../../../docs/spikes/pl-003-worker/README.md)
-con datos sintéticos, incluidos concurrencia, recuperación y permisos por sede.
-Faltan las pruebas unitarias de la aplicación y la cobertura de los demás flujos.
-
-Para EV-12, el [workflow de CI](../../../.github/workflows/ci.yml) valida documentación
-y despacho. La [ejecución #2](https://github.com/alexandergdlc/medstock/actions/runs/46357076332)
-confirmó los controles documental y SQL en main tras el PR #18. Aún queda por
-evidenciar el bloqueo de la publicación ante fallos, el despliegue a ensayo y
-la reversión. Los demás entregables de diseño, operación y sustentación se
-acreditan según el plan de evidencias.
+La [matriz de la entrega](../../../docs/entrega/matriz-verificacion.md) registra
+evidencias y límites para cada criterio. El [plan de evidencias](28-plan-evidencias-sustentacion.md)
+conserva la estrategia original. CP-01 se verifica con 1 VU según RNF-005.
 
 - Catálogo canónico: [RF](../03-requisitos/08-requisitos-funcionales.md) y [RNF](../03-requisitos/09-requisitos-de-calidad-y-restricciones.md).
 - Cobertura de negocio: [matriz previa](15-trazabilidad-y-validacion.md).
@@ -69,4 +61,5 @@ comunicado, no se asigna peso ni se redistribuyen los anteriores.
 | EV-17 | Asistente de IA para ayudar a roles específicos a utilizar el sistema | RF-069; RNF-002, RNF-009, RNF-026, RNF-027 | Ayuda contextual en español con fuentes y alternativa estática | Demostrar modelo real, guías por rol, abstención, denegación, cuota y ausencia de cambios de inventario; evaluación documentada de E-17 | E-17 / K-17 |
 
 Especificación y opción gratuita candidata: [29](../03-requisitos/29-asistente-ia-por-rol.md).
-El nuevo criterio está especificado, no implementado ni verificado.
+El [informe técnico](../../../docs/entrega/informe-tecnico.md) enlaza la
+verificación de 36 corridas E-17 en cuatro roles.

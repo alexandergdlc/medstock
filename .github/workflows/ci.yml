@@ -156,7 +156,7 @@ jobs:
   base-aplicacion:
     name: Base de aplicación y datos QA
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18.6
@@ -257,4 +257,25 @@ jobs:
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/controles-api.sql
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/planeamiento-api.sql
           psql -X -w -v rol_api=medstock_api_qa -f db/roles/ayuda-api.sql
-          node --test apps/api/tests/*.test.mjs
+          node --test --test-concurrency=1 apps/api/tests/*.test.mjs
+      - name: Preparar Chromium y el frontend de QA
+        env:
+          VITE_SUPABASE_URL: https://auth-qa.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+        run: |
+          npm exec -- playwright install --with-deps --only-shell chromium
+          npm run build -w @medstock/web
+      - name: Probar el flujo completo en Chromium
+        env:
+          MEDSTOCK_TEST_ADMIN_URL: postgresql://postgres:postgres-ci-fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/medstock_qa
+          MEDSTOCK_TEST_API_URL: postgresql://medstock_api_qa:lectura-fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/medstock_qa
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/inventario-e2e.json
+        run: npm exec -- playwright test tests/e2e --workers=1 --reporter=line,json
+      - name: Conservar el resultado de extremo a extremo
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inventario-e2e
+          path: ${{ runner.temp }}/inventario-e2e.json
+          if-no-files-found: ignore
+          retention-days: 30

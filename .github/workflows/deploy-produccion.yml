@@ -2,43 +2,63 @@ name: Publicar MedStock en producción
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [CI MedStock]
+    branches: [main]
+    types: [completed]
 
 permissions:
   actions: read
   contents: read
 
-concurrency:
-  group: medstock-produccion
-  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
 
 jobs:
   verificar-ci:
     name: Comprobar CI del commit de main
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.ci.outputs.revision }}
     steps:
       - name: Exigir CI exitosa en main
+        id: ci
         env:
           GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$REVISION" =~ ^[a-f0-9]{40}$ ]]; then
             echo "::error::Selecciona la rama main."
             exit 1
           fi
           resultado=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
-            -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -f per_page=1 \
+            -f branch=main -f event=push -f head_sha="$REVISION" -f per_page=1 \
             --jq '.workflow_runs[0].conclusion // "pendiente"')
           if [[ "$resultado" != success ]]; then
             echo "::error::La revisión requiere una ejecución exitosa de CI MedStock."
             exit 1
           fi
+          echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
 
   publicar:
     name: Publicar la revisión verificada
     needs: verificar-ci
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: medstock-produccion
+    concurrency:
+      group: medstock-produccion
+      cancel-in-progress: false
+    environment:
+      name: medstock-produccion
+      url: https://app.medstock.trade
     env:
       WRANGLER_SEND_METRICS: 'false'
       VITE_SUPABASE_URL: ${{ vars.MEDSTOCK_PROD_SUPABASE_URL }}
@@ -49,6 +69,7 @@ jobs:
       - name: Descargar el commit verificado
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.verificar-ci.outputs.revision }}
           persist-credentials: false
       - name: Configurar Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -61,9 +82,31 @@ jobs:
           npm run build:produccion
       - name: Publicar en Cloudflare
         env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.verificar-ci.outputs.revision }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.MEDSTOCK_PROD_CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.MEDSTOCK_PROD_CLOUDFLARE_API_TOKEN }}
         run: |
-          npm exec -w @medstock/api -- wrangler deploy --config .wrangler/produccion.json
+          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ || -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Falta configurar la cuenta o el token de publicación del entorno medstock-produccion."
+            exit 1
+          fi
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$actual" != "$REVISION" ]]; then
+            echo "::error::main avanzó. La revisión más reciente debe pasar su propia CI."
+            exit 1
+          fi
+          npm exec -w @medstock/api -- wrangler deploy --config .wrangler/produccion.json \
+            --message "GitHub Actions: $REVISION" | tee "$RUNNER_TEMP/produccion-wrangler.log"
       - name: Verificar HTTPS, salud, caché y acceso sin sesión
-        run: node scripts/verificar-ensayo.mjs https://app.medstock.trade
+        run: node scripts/verificar-ensayo.mjs https://app.medstock.trade | tee "$RUNNER_TEMP/produccion-verificacion.json"
+      - name: Conservar evidencia de la publicación
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: produccion-${{ needs.verificar-ci.outputs.revision }}
+          path: |
+            ${{ runner.temp }}/produccion-wrangler.log
+            ${{ runner.temp }}/produccion-verificacion.json
+          if-no-files-found: ignore
+          retention-days: 30

@@ -112,12 +112,12 @@ bajo otro perfil. Los percentiles de ocho peticiones describen el smoke local.
 | E-03 | [Transición HLD/LLD](../../specs/analisis/08-gestion/27-transicion-hld-lld.md) y [circuito implementado](../diseno/circuito-solicitud-despacho.md). |
 | E-04 | [Tareas Spec Kit](../../specs/001-trazabilidad-inventario/tasks.md) y [PR #46 con prueba y despliegue](https://github.com/alexandergdlc/medstock/pull/46). |
 | E-05 | [Suite candidata](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646089031) y [contención y rollback PostgreSQL](../spikes/pl-003-postgresql/README.md). |
-| E-06 | [Recorrido con dos cuentas en ensayo](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644414718) y [acceso denegado por sede](../acceso-por-correo-y-publicacion.md). |
+| E-06 | [Recorrido con dos cuentas en ensayo](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644414718) y [prueba en navegador con Worker y PostgreSQL QA](../../tests/e2e/inventario.spec.mjs). |
 | E-07 | [Validación acotada de teclado y tamaños](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644226470). |
-| E-08 | [Medición HTTP por capa](https://github.com/alexandergdlc/medstock/pull/47#issuecomment-7644832601) y [cuarta sede en QA](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430). Capacidad máxima y tiempos de renderizado pendientes. |
+| E-08 | [Medición HTTP por capa](https://github.com/alexandergdlc/medstock/pull/47#issuecomment-7644832601) y [cuarta sede en QA](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430). La compilación local con la misma configuración redujo el JS inicial de 535,98 a 443,96 kB y de 147,32 a 127,07 kB con gzip. Capacidad máxima sin certificar. |
 | E-09 | [Semilla VD-01](../../db/seeds/vd01.sql), [comparación de planes](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430) y [pruebas de bloqueo](../spikes/pl-003-postgresql/README.md). |
-| E-10 / E-11 | [DNS, HTTPS, caché y ETag](../pl016-qa-ensayo.md) y [cabeceras observadas](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644147008). |
-| E-12 | [Despliegue automático](https://github.com/alexandergdlc/medstock/pull/50#issuecomment-7646045739) y [reversión aislada](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644147008). |
+| E-10 / E-11 | [Publicación de producción](https://github.com/alexandergdlc/medstock/pull/53#issuecomment-7680284015) y [verificador HTTP](../../scripts/verificar-ensayo.mjs) para DNS, HTTPS, caché de JS/CSS y exclusión de respuestas privadas. |
+| E-12 | [CI de main](https://github.com/alexandergdlc/medstock/actions/runs/49162870836), [despliegue automático a validación](https://github.com/alexandergdlc/medstock/pull/50#issuecomment-7646045739), [reversión aislada](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644147008) y [estado de CD en producción](produccion.md). |
 | E-13 | [Perfil reproducible](../../tests/carga/cp01.k6.js) y [prueba mínima registrada](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430). |
 | E-14 | [Migraciones](../../db/migrate.sql), [semilla](../../db/seeds/qa.sql) y [arranque](../desarrollo-local.md). |
 | E-15 | Este informe y su registro de versión y evidencias. |

@@ -12,16 +12,16 @@ Los resultados de capacidad y el estado de producción se indican por separado.
 | 3 | Arquitectura de bajo y alto nivel | Verificado | Fronteras entre web, API, autenticación y datos. Secuencia de despacho, esquema físico y decisiones de arquitectura. |
 | 4 | Desarrollo basado en SDD | Verificado | Especificación, plan y tareas vinculados a incrementos y pruebas. |
 | 5 | Pruebas unitarias e integración | Verificado | Node Test Runner para web y API. Integración del Worker con PostgreSQL, JWT, permisos, movimientos, concurrencia FEFO e idempotencia. |
-| 6 | Pruebas de extremo a extremo | Verificado en validación | Recorrido autenticado de dos cuentas desde recepción hasta conciliación. La evidencia principal es un recorrido manual documentado. |
-| 7 | Interfaz y experiencia de usuario | Verificado en el alcance | Pantallas operativas, cinco capturas del circuito y recorrido con teclado. Evaluación formal de accesibilidad fuera del alcance medido. |
-| 8 | Escalabilidad del frontend y backend | Parcial | Capturas, medición mínima por capa y alta de cuarta sede sin cambios de código. Capacidad máxima y renderizado bajo carga pendientes. |
-| 9 | Escalabilidad de base de datos | Verificación técnica acotada | VD-01 con 50 000 lotes y 500 000 movimientos, planes de ejecución y conciliación. Capacidad en producción pendiente. |
-| 10 | Dominio, DNS y CDN | Verificado en validación | DNS, TLS y CDN del destino desplegado. La apertura de `app.medstock.trade` se comprueba al publicar producción. |
-| 11 | Implementación de caché | Verificado en validación | Activos con caché inmutable y revalidación 304. Respuestas privadas con `no-store`. |
-| 12 | CI/CD | Verificado en validación | CI verde en la revisión etiquetada y despliegue automático del entorno de validación. Flujo de producción preparado, pendiente de ejecución. |
+| 6 | Pruebas de extremo a extremo | Verificado en validación | [Recorrido manual de dos cuentas](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644414718) y [caso automatizado en Chromium](../../tests/e2e/inventario.spec.mjs), con autorización y conciliación por lote. |
+| 7 | Interfaz y experiencia de usuario | Verificado en el alcance | Cinco capturas, recorrido por teclado y comprobación de inicio de sesión y selección de sede con ventanas de 360 y 1366 px. La accesibilidad integral requiere evaluación adicional. |
+| 8 | Escalabilidad del frontend y backend | Verificado en el alcance de 1 VU | [Medición HTTP por capa](https://github.com/alexandergdlc/medstock/pull/47#issuecomment-7644832601), módulos operativos de carga diferida y [alta de cuarta sede](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430). Capacidad máxima sin certificar. |
+| 9 | Escalabilidad de base de datos | Verificación técnica acotada | [VD-01 y comparación de planes](https://github.com/alexandergdlc/medstock/pull/51#issuecomment-7646161430) con 50 000 lotes y 500 000 filas de recepciones. Las pruebas confirman integridad para los escenarios ejecutados. Capacidad máxima en producción sin certificar. |
+| 10 | Dominio, DNS y CDN | Verificado en producción | Resolución A y AAAA, HTTPS y CDN en [app.medstock.trade](https://app.medstock.trade/). [Registro de la publicación](https://github.com/alexandergdlc/medstock/pull/53#issuecomment-7680284015). |
+| 11 | Implementación de caché | Verificado en producción | JavaScript y CSS con `HIT`, un año de caché inmutable y HTTP 304 al revalidar. El endpoint privado devuelve 401 con `no-store` sin una sesión. |
+| 12 | CI/CD | CI y CD de validación verificados | [CI de main](https://github.com/alexandergdlc/medstock/actions/runs/49162870836), [despliegue de validación](https://github.com/alexandergdlc/medstock/pull/50#issuecomment-7646045739) y [reversión](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644147008). Producción activa desde una publicación manual. El flujo automático requiere su credencial y una corrida exitosa. |
 | 13 | Pruebas de carga k6 | Verificado en el alcance | CP-01 local a 1 VU y dos sesiones, 8 peticiones, 0 errores, p95 de 898,06 ms y p99 de 1 021,03 ms. |
 | 14 | Código fuente y base de datos en GitHub | Verificado | Código, migraciones, permisos y semillas reproducibles. PostgreSQL se aloja en Supabase y el respaldo verificado se conserva fuera de Git. |
-| 15 | Informe final | Verificado | Informe monográfico de 31 páginas, manuales y evidencias en la entrega. |
+| 15 | Informe final | Verificado | Informe monográfico de la entrega, actualización con producción, diagramas, cinco capturas del Anexo B y manuales. |
 | 16 | Presentación y dominio del tema | Pendiente de evaluación | Recorrido escrito disponible. La presentación y el dominio se evalúan por el docente. |
 
 ## Pruebas unitarias y de integración
@@ -41,3 +41,32 @@ Los resultados de capacidad y el estado de producción se indican por separado.
 - El [recorrido autenticado](https://github.com/alexandergdlc/medstock/pull/46#issuecomment-7644414718)
   usa la interfaz, dos cuentas y la conciliación de 10 recibidas, 8 autorizadas,
   5 despachadas, 3 pendientes y 5 unidades libres por lote.
+
+## Reproducción de extremo a extremo
+
+El [flujo de CI](../../.github/workflows/ci.yml) ejecuta Chromium contra el
+frontend compilado, el Worker local y PostgreSQL QA. El proveedor de identidad
+está simulado con dos identidades y JWT firmados para la prueba. El Worker
+verifica las firmas y los roles persistidos. La prueba inspecciona el recorrido,
+el saldo antes y después de despachar y la denegación de acceso a otra sede.
+GitHub Actions conserva el resultado como artefacto `inventario-e2e`.
+
+El 13 de diciembre de 2026 la corrida local aprobó el recorrido. Se recibieron
+5 unidades y se autorizaron 8 sin descontar existencias. El despacho aceptado
+entregó 5, dejó 3 pendientes y agotó el lote. La consulta del inventario omite
+el lote agotado y PostgreSQL concilió 5 entradas con 5 salidas. La regresión
+del mismo código aprobó 24 de 24 pruebas unitarias y de integración.
+
+- Preparar `medstock_qa` con migraciones, semilla y permisos del Worker como en CI.
+- Compilar con `VITE_SUPABASE_URL=https://auth-qa.invalid` y
+  `VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fixture` mediante `npm run build`.
+- Configurar `MEDSTOCK_TEST_ADMIN_URL` y `MEDSTOCK_TEST_API_URL` con las conexiones
+  locales de QA. Ejecutar `npm exec -- playwright install --only-shell chromium`
+  y `npm exec -- playwright test tests/e2e --workers=1`.
+
+## Despliegue y defensa
+
+La [guía de producción](produccion.md) identifica el secreto requerido y el registro
+que debe quedar del primer despliegue desde GitHub. El [informe técnico](informe-tecnico.md)
+reúne enlaces para sustentar FEFO, atomicidad, alcance, regresión y E-17. El docente
+evalúa la explicación y el recorrido presentado.
