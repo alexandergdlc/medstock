@@ -98,8 +98,20 @@ jobs:
           fi
           npm exec -w @medstock/api -- wrangler deploy --config .wrangler/produccion.json \
             --message "GitHub Actions: $REVISION" | tee "$RUNNER_TEMP/produccion-wrangler.log"
-      - name: Verificar HTTPS, salud, caché y acceso sin sesión
-        run: node scripts/verificar-ensayo.mjs https://app.medstock.trade | tee "$RUNNER_TEMP/produccion-verificacion.json"
+          version=$(sed -nE 's/^Current Version ID: ([a-f0-9-]{36})$/\1/p' "$RUNNER_TEMP/produccion-wrangler.log")
+          test -n "$version"
+          npm exec -w @medstock/api -- wrangler deployments status --config .wrangler/produccion.json --json \
+            | tee "$RUNNER_TEMP/produccion-version.json" \
+            | jq -e --arg version "$version" 'any(.versions[]; .version_id == $version and .percentage == 100)'
+          echo "Cloudflare confirmó al 100 % la versión $version." >> "$GITHUB_STEP_SUMMARY"
+      - name: Comprobar el dominio desde el runner
+        run: |
+          comprobacion="$RUNNER_TEMP/produccion-verificacion.json"
+          node scripts/verificar-ensayo.mjs https://app.medstock.trade --registrar-desafio | tee "$comprobacion"
+          if [[ "$(jq -r '.verificacionHttp' "$comprobacion")" == pendiente_por_desafio_cloudflare ]]; then
+            echo "::warning::Bot Fight Mode desafió al runner. La comprobación HTTP pública requiere una red externa."
+            echo "Verificación HTTP pendiente desde una red externa por un desafío de Cloudflare." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Conservar evidencia de la publicación
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -107,6 +119,7 @@ jobs:
           name: produccion-${{ needs.verificar-ci.outputs.revision }}
           path: |
             ${{ runner.temp }}/produccion-wrangler.log
+            ${{ runner.temp }}/produccion-version.json
             ${{ runner.temp }}/produccion-verificacion.json
           if-no-files-found: ignore
           retention-days: 30

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { lookup } from "node:dns/promises";
 import { performance } from "node:perf_hooks";
+import { writeSync } from "node:fs";
 
 const origen = new URL(process.argv[2] ?? "https://medstock-app-ensayo.alexander-gomez-27.workers.dev");
 assert.equal(origen.protocol, "https:");
 assert.equal(origen.href, origen.origin + "/");
 const vigente = process.argv[3] !== "--linea-base";
+const registrarDesafio = process.argv[3] === "--registrar-desafio";
 
 const mediciones = new WeakMap();
 async function leer(ruta, headers) {
@@ -29,6 +31,28 @@ const dns = await lookup(origen.hostname, { all: true });
 const [pagina, salud, privada, callback] = await Promise.all([
   leer("/"), leer("/api/health"), leer("/api/sesion"), leer("/auth/callback"),
 ]);
+const rutas = [
+  ["/", pagina, 200], ["/api/health", salud, 200],
+  ["/api/sesion", privada, 401], ["/auth/callback", callback, 200],
+];
+const desafios = registrarDesafio ? rutas.filter(([, respuesta]) =>
+  respuesta.status === 403 && respuesta.headers.get("cf-mitigated") === "challenge"
+) : [];
+
+if (desafios.length) {
+  for (const ruta of rutas) {
+    const [nombre, respuesta, esperado] = ruta;
+    if (!desafios.includes(ruta)) assert.equal(respuesta.status, esperado, nombre);
+  }
+  writeSync(1, JSON.stringify({
+    fechaUtc: new Date().toISOString(), origen: origen.origin, dns,
+    verificacionHttp: "pendiente_por_desafio_cloudflare",
+    rutas: rutas.map(([ruta, respuesta]) => ({
+      ruta, ...resumir(respuesta), mitigacion: respuesta.headers.get("cf-mitigated"),
+    })),
+  }, null, 2) + "\n");
+  process.exit(0);
+}
 assert.equal(pagina.status, 200);
 assert.equal(callback.status, 200);
 assert.match(pagina.headers.get("content-type") ?? "", /text\/html/);
@@ -66,6 +90,7 @@ const javascript = await verificarActivo(html.match(/src="(\/assets\/[\w-]+\.js)
 const css = await verificarActivo(html.match(/href="(\/assets\/[\w-]+\.css)"/)?.[1], /text\/css/);
 console.log(JSON.stringify({
   fechaUtc: new Date().toISOString(), origen: origen.origin, dns,
+  verificacionHttp: "aprobada",
   pagina: resumir(pagina), callback: resumir(callback), salud: resumir(salud), privada: resumir(privada),
   ...javascript, css,
 }, null, 2));
