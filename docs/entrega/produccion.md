@@ -7,8 +7,10 @@ y Auth de Supabase, Hyperdrive y Worker propios. La [primera publicación](https
 se ejecutó con Wrangler sobre `7ad41c2` después de aprobar CI.
 
 El entorno de GitHub `medstock-produccion` admite la rama `main` y contiene
-las cuatro variables del destino. El flujo de producción está pausado hasta
-guardar el token de Cloudflare y verificar su primera corrida en GitHub Actions.
+las cuatro variables del destino y el secreto de Cloudflare. El flujo está
+activo. La [corrida automática del 13 de diciembre](https://github.com/alexandergdlc/medstock/actions/runs/49198945376)
+publicó el Worker. El dominio ofreció un desafío de Bot Fight Mode al runner.
+La comprobación pública se completó desde otra red.
 
 ## Configurar el secreto de publicación
 
@@ -61,8 +63,12 @@ guardar el token de Cloudflare y verificar su primera corrida en GitHub Actions.
    siendo la punta de `main` antes de publicar. También admite ejecución
    manual para recuperar una publicación fallida.
 6. Confirmar que GitHub conserve el artefacto `produccion-<sha>` con la salida
-   de Wrangler y las verificaciones de DNS, HTTPS, salud, JS, CSS y respuestas
-   privadas. Vincular la corrida y la versión activa de Cloudflare.
+   de Wrangler, el estado autenticado del Worker y el resultado HTTP.
+   Si aparece `pendiente_por_desafio_cloudflare`, ejecutar
+   `node scripts/verificar-ensayo.mjs https://app.medstock.trade` desde una red
+   habilitada y anexar la salida. El desafío se identifica mediante la cabecera
+   [cf-mitigated](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/).
+   Vincular la corrida y la versión activa de Cloudflare.
    Comprobar una sesión autorizada y otra sin acceso con PostgreSQL de
    producción antes de habilitar la operación.
 7. Dar de alta sedes, catálogo, inventario inicial y operadores a partir de
