@@ -85,3 +85,6 @@ se rechaza después de cerrar su sesión. Queda pendiente repetir el recorrido
 contra un proyecto Supabase de ensayo con el proveedor Google habilitado. La administración auditada de permisos y
 la configuración completa de la red de custodia se implementarán en PL-006. La [prueba remota PL-003](spikes/pl-003-worker/ensayo-remoto.md)
 aporta evidencia del proveedor para el Worker de ensayo.
+
+La [guía de capacidad y continuidad](ensayo-capacidad-y-continuidad.md) vincula esta
+prueba con la verificación de fallo controlado y el perfil de carga de PL-017.
